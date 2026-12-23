@@ -70,7 +70,7 @@ describe('backup', () => {
   it('reads its own export and previews what it holds', async () => {
     await addSome()
     const backup = await createBackup()
-    expect(backup).toMatchObject({ app: 'soldo', format: 4, schemaVersion: 3 })
+    expect(backup).toMatchObject({ app: 'soldo', format: 5, schemaVersion: 4 })
     expect(backup.data.transactions).toHaveLength(3)
 
     const reading = await readBackup(asFile(backup))
@@ -193,14 +193,14 @@ describe('backup', () => {
     }))
     expect(reading.ok).toBe(true)
     if (reading.ok) {
-      expect(reading.backup.format).toBe(4)
+      expect(reading.backup.format).toBe(5)
       expect(reading.backup.data.budgets).toHaveLength(1)
     }
   })
 
   it('reads a file of format 3, without rules and presets of the import', async () => {
     await addSome()
-    const { data: { importRules: _, importPresets: __, ...data }, ...backup } = await createBackup()
+    const { data: { importRules: _, importPresets: __, importLinks: ___, ...data }, ...backup } = await createBackup()
     const reading = await readBackup(asFile({
       ...backup,
       format: 3,
@@ -208,6 +208,36 @@ describe('backup', () => {
       data,
     }))
     expect(reading.ok && [reading.backup.data.importRules, reading.backup.data.importPresets]).toEqual([[], []])
+  })
+
+  it('reads a file of format 4, without the links of Monefy', async () => {
+    await addSome()
+    const { data: { importLinks: _, ...data }, ...backup } = await createBackup()
+    const reading = await readBackup(asFile({
+      ...backup,
+      format: 4,
+      schemaVersion: 3,
+      data,
+    }))
+    expect(reading.ok && reading.backup.data.importLinks).toEqual([])
+  })
+
+  it('restores the links of Monefy', async () => {
+    await db.importLinks.add({
+      id: 'link',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+      deletedAt: null,
+      source: 'monefy',
+      kind: 'expense',
+      name: 'food',
+      targetId: 'groceries',
+    })
+    const reading = await readBackup(asFile(await createBackup()))
+    await db.importLinks.clear()
+    if (reading.ok)
+      await restoreBackup(reading.backup)
+    expect((await db.importLinks.toArray()).map(link => link.name)).toEqual(['food'])
   })
 
   describe('of format 1', () => {
@@ -243,7 +273,7 @@ describe('backup', () => {
       }))
       expect(reading.ok).toBe(true)
       if (reading.ok) {
-        expect(reading.backup.format).toBe(4)
+        expect(reading.backup.format).toBe(5)
         expect(reading.backup.data.paymentMethods.map(method => method.preset)).toEqual([
           'cash',
           'card',
@@ -293,7 +323,7 @@ describe('backup', () => {
 
   it('refuses a backup of a newer format', async () => {
     const backup = await createBackup()
-    expect(await readBackup(asFile({ ...backup, format: 5 }))).toEqual({ ok: false, error: 'newerFormat' })
+    expect(await readBackup(asFile({ ...backup, format: 6 }))).toEqual({ ok: false, error: 'newerFormat' })
   })
 
   it('refuses invalid records', async () => {

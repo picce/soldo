@@ -28,11 +28,15 @@ export interface RowChange {
   rule?: string
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   item: PreviewRow | null
   /** Active categories of both kinds. */
   categories: Category[]
-}>()
+  /** Offer to remember the category for the descriptions with a keyword. */
+  rules?: boolean
+}>(), {
+  rules: true,
+})
 
 const emit = defineEmits<{
   apply: [change: RowChange]
@@ -99,7 +103,7 @@ const date = computed(() => props.item
   : '')
 
 function done() {
-  const rule = remember.value && changedCategory.value && include.value && !merging.value
+  const rule = props.rules && remember.value && changedCategory.value && include.value && !merging.value
     ? keyword.value.replace(/\s+/g, ' ').trim()
     : undefined
   if (rule !== undefined) {
@@ -164,7 +168,7 @@ function done() {
             :aria-label="t('import.row.category')"
             @select="categoryId = $event.id"
           />
-          <template v-if="changedCategory">
+          <template v-if="rules && changedCategory">
             <CheckRow v-model="remember" :label="t('import.row.remember')" class="import-row-sheet__check" />
             <TextField
               v-if="remember"

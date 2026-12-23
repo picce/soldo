@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Account, Category, CategoryPreset, PaletteColor, PaymentMethod, Transaction } from '@/db/schema'
 import type { Period } from '@/domain/periods'
-import { ref } from 'vue'
+import type { MonefyChoices, MonefyNames } from '@/features/import/monefy-links'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QuickAddButton from '@/app/components/QuickAddButton.vue'
 import RotateNotice from '@/app/components/RotateNotice.vue'
@@ -36,6 +37,8 @@ import AccountSheet from '@/features/accounts/AccountSheet.vue'
 import BudgetFlag from '@/features/budgets/BudgetFlag.vue'
 import { CATEGORY_ICONS, iconNameKey } from '@/features/categories/icons'
 import ImportRow from '@/features/import/ImportRow.vue'
+import { draftsOf, suggestChoices } from '@/features/import/monefy-links'
+import MonefyLinks from '@/features/import/MonefyLinks.vue'
 import PaymentMethodSheet from '@/features/payments/PaymentMethodSheet.vue'
 import EncryptionSheet from '@/features/settings/EncryptionSheet.vue'
 import LockSheet from '@/features/settings/LockSheet.vue'
@@ -242,6 +245,34 @@ const devImportRows = [
   },
   { ...devImportRow, key: 'imp1:c', include: false },
 ]
+
+const monefyNames: MonefyNames = {
+  accounts: [
+    { key: 'cash', name: 'Cash', count: 412 },
+    { key: 'carta visa', name: 'Carta Visa', count: 268 },
+    { key: 'satispay', name: 'Satispay', count: 57 },
+  ],
+  expense: [
+    { key: 'food', name: 'Food', count: 301 },
+    { key: 'benzina', name: 'Benzina', count: 44 },
+  ],
+  income: [
+    { key: 'salary', name: 'Salary', count: 24 },
+  ],
+}
+const monefyContext = {
+  links: [],
+  accounts,
+  methods: paymentMethods,
+  categories,
+}
+const monefyChoices = ref<MonefyChoices>(suggestChoices(monefyNames, monefyContext))
+const monefyDrafts = computed(() => draftsOf(monefyNames, monefyChoices.value, monefyContext))
+const devMonefyRow = {
+  ...devImportRow,
+  key: 'mfy1:a',
+  row: { ...devImportRow.row, description: 'Mercato' },
+}
 
 const kind = ref<'expense' | 'income'>('expense')
 const lastKey = ref('')
@@ -523,7 +554,15 @@ function toast() {
         <li v-for="item in devImportRows" :key="item.key">
           <ImportRow :item="item" :category="item.include && !item.merge ? categories[0] : undefined" />
         </li>
+        <li>
+          <ImportRow :item="devMonefyRow" :category="categories[0]" :where="t('presets.payments.cash')" />
+        </li>
       </ul>
+
+      <h3 class="dev-ui__name type-note">
+        MonefyLinks (the step «Abbina» of the import from Monefy)
+      </h3>
+      <MonefyLinks v-model="monefyChoices" :names="monefyNames" :context="monefyContext" :drafts="monefyDrafts" />
 
       <h3 class="dev-ui__name type-note">
         QuickAddButton (fixed above the navigation: here in a box)

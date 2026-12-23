@@ -18,7 +18,7 @@ import { BACKUP_FORMAT } from './version'
 /** Snapshot of every table, deleted rows included, read in one transaction. */
 export async function createBackup(): Promise<BackupFile> {
   return db.transaction('r', db.tables, async () => {
-    const [accounts, paymentMethods, categories, transactions, budgets, recurrences, importRules, importPresets, settings, meta] = await Promise.all([
+    const [accounts, paymentMethods, categories, transactions, budgets, recurrences, importRules, importPresets, importLinks, settings, meta] = await Promise.all([
       db.accounts.toArray(),
       db.paymentMethods.toArray(),
       db.categories.toArray(),
@@ -27,6 +27,7 @@ export async function createBackup(): Promise<BackupFile> {
       db.recurrences.toArray(),
       db.importRules.toArray(),
       db.importPresets.toArray(),
+      db.importLinks.toArray(),
       db.settings.toArray(),
       db.meta.toArray(),
     ])
@@ -45,6 +46,7 @@ export async function createBackup(): Promise<BackupFile> {
         recurrences,
         importRules,
         importPresets,
+        importLinks,
         settings,
         meta,
       },

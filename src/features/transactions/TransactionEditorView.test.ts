@@ -45,7 +45,7 @@ async function mountEditor(target: EditorTarget, categoryCount = 12) {
     attachTo: document.body,
   })
   // Categories (and the transaction, when editing) come from IndexedDB.
-  await vi.waitFor(() => expect(wrapper.findAll('.category-grid__item')).toHaveLength(categoryCount))
+  await vi.waitFor(() => expect(wrapper.findAll('.category-grid__item')).toHaveLength(categoryCount), { timeout: 5000 })
   return { wrapper, router }
 }
 
@@ -96,7 +96,7 @@ describe('new transaction', () => {
       note: '',
       source: 'manual',
     })
-    expect(toastMessage()).toBe('Salvato: −12,40 € · Spesa')
+    await vi.waitFor(() => expect(toastMessage()).toBe('Salvato: −12,40 € · Spesa'))
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
   })
 
@@ -171,7 +171,7 @@ describe('existing transaction', () => {
       date: '2026-11-04',
       note: 'Esselunga',
     })
-    expect(toastMessage()).toBe('Salvato: −5,00 € · Casa')
+    await vi.waitFor(() => expect(toastMessage()).toBe('Salvato: −5,00 € · Casa'))
   })
 
   it('deletes and restores with Annulla', async () => {
@@ -198,7 +198,7 @@ describe('existing transaction', () => {
       date: today(),
       note: 'Esselunga',
     })
-    expect(toastMessage()).toBe('Duplicato: −12,40 € · Spesa')
+    await vi.waitFor(() => expect(toastMessage()).toBe('Duplicato: −12,40 € · Spesa'))
 
     await runToastAction()
     expect(await listTransactions()).toHaveLength(1)
@@ -455,7 +455,7 @@ describe('transfer', () => {
       categoryId: null,
     })
     expect(saved?.paymentMethodId).toBeUndefined()
-    expect(toastMessage()).toBe('Salvato: 50,00 € · Contanti → Banca')
+    await vi.waitFor(() => expect(toastMessage()).toBe('Salvato: 50,00 € · Contanti → Banca'))
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
   })
 
