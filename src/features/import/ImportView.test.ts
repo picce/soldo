@@ -49,7 +49,8 @@ describe('import page', () => {
     const { wrapper, router } = await mountPage(ImportView, '/impostazioni/importa')
     await chooseFile(wrapper, STATEMENT)
     await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('conto'))
-    await flushPromises()
+    // The accounts come from IndexedDB, after the step.
+    await vi.waitFor(() => expect(wrapper.findAll('.choice-list__row').length).toBeGreaterThan(0), { timeout: 5000 })
 
     await wrapper.findAll('.choice-list__row')[0]!.trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('colonne'))
