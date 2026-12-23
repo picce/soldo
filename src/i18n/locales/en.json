@@ -150,7 +150,7 @@
     "bank": {
       "label": "From your bank",
       "import": "Import a bank statement",
-      "importDetail": "CSV, Excel, OFX, QIF or CAMT.053",
+      "importDetail": "CSV, Excel, OFX, QIF, CAMT.053 or Monefy",
       "rules": "Category rules",
       "rulesCount": "no rules | {n} rule | {n} rules"
     },

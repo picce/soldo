@@ -150,7 +150,7 @@
     "bank": {
       "label": "Dalla banca",
       "import": "Importa estratto conto",
-      "importDetail": "CSV, Excel, OFX, QIF o CAMT.053",
+      "importDetail": "CSV, Excel, OFX, QIF, CAMT.053 o Monefy",
       "rules": "Regole delle categorie",
       "rulesCount": "nessuna regola | {n} regola | {n} regole"
     },
