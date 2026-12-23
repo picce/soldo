@@ -1,6 +1,6 @@
 # Import da Monefy
 
-> **Stato**: Parziale (implementata sul branch `feature/import-da-monefy`, con `pnpm check` e `pnpm test:e2e` verdi; manca la prova a mano con un export vero, fase 5)
+> **Stato**: Parziale (rilasciata nella versione 0.13.0, 2026-12-23; manca la prova a mano con un export vero, fase 5)
 > **Data**: 2026-12-23
 > **Ambito**: L'import da file riconosce l'export CSV di Monefy e porta in Soldo tutti i movimenti con la loro categoria e il loro conto, abbinati una volta a categorie e pagamenti di Soldo (o creati nuovi). Ricompone i trasferimenti e trasforma le ricorrenze future di Monefy in ricorrenze di Soldo.
 > **Spec collegate**: estende [`released/import-da-file.md`](./released/import-da-file.md) (lettura, anteprima, doppioni, «Annulla»); crea conti e pagamenti di [`released/conti-pagamenti-trasferimenti.md`](./released/conti-pagamenti-trasferimenti.md), categorie di [`released/gestione-categorie.md`](./released/gestione-categorie.md) e ricorrenze di [`released/ricorrenze.md`](./released/ricorrenze.md); porta il formato di backup a 5, dopo il 4 dell'import da file.
