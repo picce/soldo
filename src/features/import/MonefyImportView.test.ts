@@ -101,6 +101,7 @@ describe('import from Monefy', () => {
     const again = await mountPage(MonefyImportView, '/impostazioni/importa/monefy')
     await vi.waitFor(() => expect(again.router.currentRoute.value.query.passo).toBe('anteprima'), { timeout: 5000 })
     await vi.waitFor(() => expect(again.wrapper.text()).toContain('11 già importati'), { timeout: 5000 })
+    expect(again.wrapper.text()).toContain('Nessun movimento nuovo · ')
     expect(again.wrapper.find('.monefy__action').attributes('disabled')).toBeDefined()
     again.wrapper.unmount()
   })

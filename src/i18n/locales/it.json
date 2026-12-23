@@ -695,7 +695,7 @@
     "preview": {
       "title": "Anteprima",
       "columns": "Cambia le colonne",
-      "new": "nessun movimento nuovo | un movimento nuovo | {n} movimenti nuovi",
+      "new": "Nessun movimento nuovo | Un movimento nuovo | {n} movimenti nuovi",
       "imported": "nessuno già importato | uno già importato, non torna | {n} già importati, non tornano",
       "merge": "nessuno da unire | uno da unire con quello che hai segnato | {n} da unire con quelli che hai segnato",
       "hint": "Tocca un movimento per cambiarne la categoria, unirlo o escluderlo.",

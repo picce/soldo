@@ -695,7 +695,7 @@
     "preview": {
       "title": "Preview",
       "columns": "Change the columns",
-      "new": "no new transactions | one new transaction | {n} new transactions",
+      "new": "No new transactions | One new transaction | {n} new transactions",
       "imported": "none already imported | one already imported, it won't come in again | {n} already imported, they won't come in again",
       "merge": "none to merge | one to merge with what you entered | {n} to merge with what you entered",
       "hint": "Tap a transaction to change its category, merge it or leave it out.",
