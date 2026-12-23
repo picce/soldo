@@ -80,7 +80,7 @@ function bare(cents: number): string {
 }
 
 function tick(cents: number): string {
-  return new Intl.NumberFormat(intlLocale.value, { maximumFractionDigits: 0 }).format(cents / 100)
+  return new Intl.NumberFormat(intlLocale.value, { maximumFractionDigits: 0, useGrouping: 'always' }).format(cents / 100)
 }
 
 function monthTitle(key: string): string {
