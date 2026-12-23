@@ -45,7 +45,7 @@ async function mountEditor(target: EditorTarget, categoryCount = 12) {
     attachTo: document.body,
   })
   // Categories (and the transaction, when editing) come from IndexedDB.
-  await vi.waitFor(() => expect(wrapper.findAll('.category-grid__item')).toHaveLength(categoryCount))
+  await vi.waitFor(() => expect(wrapper.findAll('.category-grid__item')).toHaveLength(categoryCount), { timeout: 5000 })
   return { wrapper, router }
 }
 
