@@ -769,7 +769,8 @@
         "more": "Mostra altri movimenti",
         "nothing": "Niente di nuovo: i movimenti di questo export sono già in Soldo."
       },
-      "done": "Importati {n} movimenti e {series} ricorrenze | Importati {n} movimenti e una ricorrenza | Importati {n} movimenti e {series} ricorrenze"
+      "done": "{movements} e {series}",
+      "doneSeries": "Nessuna ricorrenza importata | Importata una ricorrenza | Importate {n} ricorrenze"
     }
   },
   "importRules": {

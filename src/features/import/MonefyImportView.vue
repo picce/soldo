@@ -377,9 +377,15 @@ async function commit() {
     monefyFile.value = undefined
     await router.replace({ name: 'transactions' })
     showToast({
-      message: series
-        ? t('import.monefy.done', { n: count, series }, series)
-        : t('import.done', count),
+      // Two plurals in one sentence: each its own message, so each picks its form.
+      message: !series
+        ? t('import.done', count)
+        : count
+          ? t('import.monefy.done', {
+              movements: t('import.done', count),
+              series: t('import.monefy.preview.seriesCount', series),
+            })
+          : t('import.monefy.doneSeries', series),
       action: {
         label: t('common.undo'),
         run: async () => {

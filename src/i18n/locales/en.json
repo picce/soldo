@@ -769,7 +769,8 @@
         "more": "Show more transactions",
         "nothing": "Nothing new: the transactions of this export are already in Soldo."
       },
-      "done": "{n} transactions and {series} recurring imported | {n} transactions and one recurring imported | {n} transactions and {series} recurring imported"
+      "done": "{movements}, plus {series}",
+      "doneSeries": "No recurring imported | One recurring imported | {n} recurring imported"
     }
   },
   "importRules": {

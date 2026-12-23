@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { createAppRouter } from '@/app/router'
+import { dismissToast, useToast } from '@/app/toast'
 import { db } from '@/db/database'
 import { seedDefaults } from '@/db/seed'
 import { readCsv } from '@/import/csv'
@@ -79,6 +80,8 @@ describe('import from Monefy', () => {
 
     await wrapper.find('.monefy__action').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transactions'), { timeout: 5000 })
+    expect(useToast().toast.value?.message).toBe('Importati 11 movimenti e una ricorrenza')
+    dismissToast()
     expect(await db.transactions.count()).toBe(11)
     expect(await db.recurrences.count()).toBe(1)
     expect((await db.accounts.toArray()).map(account => account.name ?? account.preset).sort()).toEqual(['Carta Visa', 'Conto Banca', 'cash'])
