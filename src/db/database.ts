@@ -52,7 +52,7 @@ export class SoldoDatabase extends Dexie {
       if (await tx.table<KeyValue>('meta').get('schemaVersion'))
         await tx.table<KeyValue>('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION })
     })
-    // The import from Monefy (docs/specs/import-da-monefy.md): one empty table.
+    // The import from Monefy (docs/specs/released/import-da-monefy.md): one empty table.
     this.version(4).stores({
       importLinks: 'id, source',
     }).upgrade(async (tx) => {

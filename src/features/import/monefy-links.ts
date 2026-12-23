@@ -10,7 +10,7 @@ import { i18n, SUPPORTED_LOCALES } from '@/i18n'
 import { nameKey } from '@/import/monefy'
 
 /**
- * Where the names of Monefy go in Soldo (docs/specs/import-da-monefy.md, "Abbinamenti"): each
+ * Where the names of Monefy go in Soldo (docs/specs/released/import-da-monefy.md, "Abbinamenti"): each
  * account to a payment method, which brings its account; each category to a category of the
  * same kind. What does not exist yet is a draft, with an id that starts with `new:`, so the
  * preview can show it before the import creates it.

@@ -2,7 +2,7 @@
  * Records stored in IndexedDB (docs/specs/released/dati-locali.md). Schema v1 holds the tables of
  * the roadmap; v2 adds the payment methods (docs/specs/released/conti-pagamenti-trasferimenti.md);
  * v3 the rules and presets of the import from a bank statement (docs/specs/released/import-da-file.md);
- * v4 the links of the import from Monefy (docs/specs/import-da-monefy.md).
+ * v4 the links of the import from Monefy (docs/specs/released/import-da-monefy.md).
  */
 
 export const SCHEMA_VERSION = 4
@@ -209,7 +209,7 @@ export const IMPORT_LINK_SOURCES = ['monefy'] as const
 export const IMPORT_LINK_KINDS = ['account', 'expense', 'income'] as const
 
 /**
- * Where a name of another app goes in Soldo (docs/specs/import-da-monefy.md): an account of
+ * Where a name of another app goes in Soldo (docs/specs/released/import-da-monefy.md): an account of
  * Monefy to a payment method, a category to a category of the same kind.
  */
 export interface ImportLink extends BaseRecord {

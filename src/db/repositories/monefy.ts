@@ -11,7 +11,7 @@ import { createRecurrence } from './recurrences'
 import { validateKind } from './transactions'
 
 /**
- * The import from Monefy in the database (docs/specs/import-da-monefy.md, "Dati"): the links of
+ * The import from Monefy in the database (docs/specs/released/import-da-monefy.md, "Dati"): the links of
  * its names, and the import itself, all or nothing, with its undo. What the import creates is
  * named by a key, so a row can point to a category that does not exist yet.
  */

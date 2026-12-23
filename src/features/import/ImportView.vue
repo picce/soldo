@@ -44,7 +44,7 @@ import { takeSharedStatement } from './shared'
  * time, written in the address (`?passo=`), so Indietro and the back gesture go to the step
  * before. File, account, columns (CSV and Excel only, skipped when the bank's file is known)
  * and preview; «Importa» adds everything at once and goes to Movimenti, with «Annulla». The
- * export of Monefy has a page of its own (docs/specs/import-da-monefy.md).
+ * export of Monefy has a page of its own (docs/specs/released/import-da-monefy.md).
  */
 type Step = 'file' | 'account' | 'columns' | 'preview'
 const STEP_QUERY: Record<Exclude<Step, 'file'>, string> = {

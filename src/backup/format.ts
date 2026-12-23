@@ -173,7 +173,7 @@ export const backupDataSchema = z.object({
   // Format 4 (docs/specs/released/import-da-file.md): a file of format 3 has none.
   importRules: z.array(importRuleSchema).default([]),
   importPresets: z.array(importPresetSchema).default([]),
-  // Format 5 (docs/specs/import-da-monefy.md): a file of format 4 has none.
+  // Format 5 (docs/specs/released/import-da-monefy.md): a file of format 4 has none.
   importLinks: z.array(importLinkSchema).default([]),
   settings: z.array(keyValueSchema),
   meta: z.array(keyValueSchema),

@@ -4,7 +4,7 @@ import { normalizeText } from '@/domain/search'
 import { detectDateFormat, parseDate, parseSignedAmount } from './values'
 
 /**
- * The CSV export of Monefy (docs/specs/import-da-monefy.md, "Lettura"): every row says its
+ * The CSV export of Monefy (docs/specs/released/import-da-monefy.md, "Lettura"): every row says its
  * account and its category, and a transfer is two rows, `To 'B'` on the account it leaves and
  * `From 'A'` on the one it reaches.
  */

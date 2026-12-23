@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, pageSettled, test } from './fixtures'
 
 /**
- * Import of an export of Monefy (docs/specs/import-da-monefy.md), from the invented export of the
+ * Import of an export of Monefy (docs/specs/released/import-da-monefy.md), from the invented export of the
  * unit tests: four accounts, a transfer, a monthly series in 2099 and a single row in 2099.
  */
 const EXPORT = readFileSync(new URL('../src/import/fixtures/monefy.csv', import.meta.url))
