@@ -1,7 +1,8 @@
 /**
  * Icons offered for a category, six per row as in the picker (mockup "Modifica
  * categoria"): food and home, transport, health and leisure, hobbies and family, then
- * the icons of the default categories that the first rows lack. Every name must be in
+ * the icons of the default categories that the first rows lack, then bills and savings (for
+ * the categories that come from Monefy, docs/specs/import-da-monefy.md). Every name must be in
  * scripts/build-icons.js.
  */
 export const CATEGORY_ICONS = [
@@ -33,6 +34,12 @@ export const CATEGORY_ICONS = [
   'gift',
   'hand-coins',
   'briefcase',
+  'receipt',
+  'repeat',
+  'device-mobile',
+  'bank',
+  'piggy-bank',
+  'tag',
   'arrow-counter-clockwise',
   'dots-three-outline',
 ] as const

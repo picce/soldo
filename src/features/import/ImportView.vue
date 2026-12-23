@@ -35,6 +35,7 @@ import { readStatement } from '@/import/read'
 import ImportColumns from './ImportColumns.vue'
 import ImportRow from './ImportRow.vue'
 import ImportRowSheet from './ImportRowSheet.vue'
+import { monefyFile } from './monefy-file'
 import { buildPreview, countPreview, recategorize, toPlan, withRule } from './preview'
 import { takeSharedStatement } from './shared'
 
@@ -42,7 +43,8 @@ import { takeSharedStatement } from './shared'
  * Import of a bank statement (docs/specs/released/import-da-file.md, "Interfaccia"): one step at a
  * time, written in the address (`?passo=`), so Indietro and the back gesture go to the step
  * before. File, account, columns (CSV and Excel only, skipped when the bank's file is known)
- * and preview; «Importa» adds everything at once and goes to Movimenti, with «Annulla».
+ * and preview; «Importa» adds everything at once and goes to Movimenti, with «Annulla». The
+ * export of Monefy has a page of its own (docs/specs/import-da-monefy.md).
  */
 type Step = 'file' | 'account' | 'columns' | 'preview'
 const STEP_QUERY: Record<Exclude<Step, 'file'>, string> = {
@@ -145,6 +147,11 @@ async function open(file: File) {
     const result = await readStatement(file)
     if (!result.ok) {
       fail(result.error)
+      return
+    }
+    if (result.statement.kind === 'monefy') {
+      monefyFile.value = { fileName: result.statement.fileName, table: result.statement.table }
+      await router.push({ name: 'import-monefy' })
       return
     }
     let preferred: string | undefined
