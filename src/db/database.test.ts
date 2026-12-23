@@ -119,3 +119,38 @@ describe('upgrade to version 3', () => {
     expect((await db.meta.get('schemaVersion'))?.value).toBe(SCHEMA_VERSION)
   })
 })
+
+describe('upgrade to version 4', () => {
+  it('adds the empty table of the links of Monefy and keeps the data', async () => {
+    const old = new Dexie(NAME)
+    old.version(3).stores({
+      accounts: 'id, order',
+      categories: 'id, kind, order',
+      transactions: 'id, date, [kind+date], categoryId, accountId, updatedAt, externalId',
+      budgets: 'id, month, categoryId',
+      recurrences: 'id',
+      settings: 'key',
+      meta: 'key',
+      paymentMethods: 'id, order',
+      importRules: 'id',
+      importPresets: 'id, signature',
+    })
+    await old.open()
+    await old.table('accounts').add(account('bank', 0))
+    await old.table('importRules').add({
+      id: 'rule',
+      pattern: 'esselunga',
+      kind: 'expense',
+      categoryId: 'food',
+      deletedAt: null,
+    })
+    await old.table('meta').put({ key: 'schemaVersion', value: 3 })
+    old.close()
+
+    const db = upgraded()
+    expect(await db.accounts.count()).toBe(1)
+    expect(await db.importRules.count()).toBe(1)
+    expect(await db.importLinks.where('source').equals('monefy').count()).toBe(0)
+    expect((await db.meta.get('schemaVersion'))?.value).toBe(SCHEMA_VERSION)
+  })
+})

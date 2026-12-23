@@ -1,5 +1,5 @@
 import type { EntityTable } from 'dexie'
-import type { Account, Budget, Category, ImportPreset, ImportRule, KeyValue, PaymentMethod, Recurrence, Transaction } from './schema'
+import type { Account, Budget, Category, ImportLink, ImportPreset, ImportRule, KeyValue, PaymentMethod, Recurrence, Transaction } from './schema'
 import Dexie from 'dexie'
 import { defaultPaymentMethods, firstActiveAccount } from './payment-defaults'
 import { SCHEMA_VERSION } from './schema'
@@ -18,6 +18,7 @@ export class SoldoDatabase extends Dexie {
   declare recurrences: EntityTable<Recurrence, 'id'>
   declare importRules: EntityTable<ImportRule, 'id'>
   declare importPresets: EntityTable<ImportPreset, 'id'>
+  declare importLinks: EntityTable<ImportLink, 'id'>
   declare settings: EntityTable<KeyValue, 'key'>
   declare meta: EntityTable<KeyValue, 'key'>
 
@@ -47,6 +48,13 @@ export class SoldoDatabase extends Dexie {
     this.version(3).stores({
       importRules: 'id',
       importPresets: 'id, signature',
+    }).upgrade(async (tx) => {
+      if (await tx.table<KeyValue>('meta').get('schemaVersion'))
+        await tx.table<KeyValue>('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION })
+    })
+    // The import from Monefy (docs/specs/import-da-monefy.md): one empty table.
+    this.version(4).stores({
+      importLinks: 'id, source',
     }).upgrade(async (tx) => {
       if (await tx.table<KeyValue>('meta').get('schemaVersion'))
         await tx.table<KeyValue>('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION })

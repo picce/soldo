@@ -1,4 +1,4 @@
-import type { Account, Budget, Category, ImportPreset, ImportRule, KeyValue, PaymentMethod, Recurrence, Transaction } from '@/db/schema'
+import type { Account, Budget, Category, ImportLink, ImportPreset, ImportRule, KeyValue, PaymentMethod, Recurrence, Transaction } from '@/db/schema'
 import { z } from 'zod'
 import {
   ACCOUNT_PRESETS,
@@ -6,6 +6,8 @@ import {
   CATEGORY_KINDS,
   DATE_FORMATS,
   EXPENSE_PRESETS,
+  IMPORT_LINK_KINDS,
+  IMPORT_LINK_SOURCES,
   INCOME_PRESETS,
   PAYMENT_PRESETS,
   RECURRENCE_FREQUENCIES,
@@ -148,6 +150,14 @@ const importPresetSchema: z.ZodType<ImportPreset> = z.object({
   accountId: z.string(),
 })
 
+const importLinkSchema: z.ZodType<ImportLink> = z.object({
+  ...baseRecord,
+  source: z.enum(IMPORT_LINK_SOURCES),
+  kind: z.enum(IMPORT_LINK_KINDS),
+  name: z.string(),
+  targetId: z.string(),
+})
+
 const keyValueSchema: z.ZodType<KeyValue> = z.object({
   key: z.string(),
   value: z.unknown(),
@@ -163,6 +173,8 @@ export const backupDataSchema = z.object({
   // Format 4 (docs/specs/released/import-da-file.md): a file of format 3 has none.
   importRules: z.array(importRuleSchema).default([]),
   importPresets: z.array(importPresetSchema).default([]),
+  // Format 5 (docs/specs/import-da-monefy.md): a file of format 4 has none.
+  importLinks: z.array(importLinkSchema).default([]),
   settings: z.array(keyValueSchema),
   meta: z.array(keyValueSchema),
 })

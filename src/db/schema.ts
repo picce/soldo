@@ -1,10 +1,11 @@
 /**
  * Records stored in IndexedDB (docs/specs/released/dati-locali.md). Schema v1 holds the tables of
  * the roadmap; v2 adds the payment methods (docs/specs/released/conti-pagamenti-trasferimenti.md);
- * v3 the rules and presets of the import from a bank statement (docs/specs/released/import-da-file.md).
+ * v3 the rules and presets of the import from a bank statement (docs/specs/released/import-da-file.md);
+ * v4 the links of the import from Monefy (docs/specs/import-da-monefy.md).
  */
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const DEFAULT_CURRENCY = 'EUR'
 
@@ -202,6 +203,22 @@ export interface ImportPreset extends BaseRecord {
   mapping: ImportColumnMapping
   dateFormat: typeof DATE_FORMATS[number]
   accountId: string
+}
+
+export const IMPORT_LINK_SOURCES = ['monefy'] as const
+export const IMPORT_LINK_KINDS = ['account', 'expense', 'income'] as const
+
+/**
+ * Where a name of another app goes in Soldo (docs/specs/import-da-monefy.md): an account of
+ * Monefy to a payment method, a category to a category of the same kind.
+ */
+export interface ImportLink extends BaseRecord {
+  source: typeof IMPORT_LINK_SOURCES[number]
+  kind: typeof IMPORT_LINK_KINDS[number]
+  /** The name in the other app, normalized (src/import/monefy.ts, nameKey). */
+  name: string
+  /** A payment method for `account`, a category for the others. */
+  targetId: string
 }
 
 /** Rows of the `settings` and `meta` tables. */
