@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
+import { BACKUP_FORMAT } from '../src/backup/version'
 import { expect, test } from './fixtures'
 
 /** Adds an expense from the quick add. */
@@ -48,7 +49,7 @@ test.describe('without the share sheet', () => {
     const backup = await download(page, 'Esporta backup')
     expect(backup.name).toMatch(/^soldo-backup-\d{4}-\d{2}-\d{2}\.json$/)
     const content = JSON.parse(await readFile(backup.path, 'utf8'))
-    expect(content).toMatchObject({ app: 'soldo', format: 4 })
+    expect(content).toMatchObject({ app: 'soldo', format: BACKUP_FORMAT })
     expect(content.data.transactions).toHaveLength(1)
     await expect(page.getByRole('status').filter({ hasText: 'Backup esportato.' })).toBeVisible()
     await expect(page.getByText('ultimo: ora')).toBeVisible()

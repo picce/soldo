@@ -99,6 +99,8 @@ const LIGHT = [
   'file-arrow-down',
   'tag',
   'git-merge',
+  // Import from Monefy: a new payment method, account or category in the list of choices
+  'plus',
 ]
 
 /** Icons also used in the Regular weight (active navigation item, − and + signs, solid states). */

@@ -1,0 +1,28 @@
+date,account,category,amount,currency,converted amount,currency,description
+03/01/2026,Cash,Food,-23.4,EUR,-23.4,EUR,Mercato
+03/01/2026,Cash,Food,-23.4,EUR,-23.4,EUR,Mercato
+05/01/2026,Carta Visa,Eating out,-48,EUR,-48,EUR,"Pizza, birra"
+10/01/2026,Conto Banca,Salary,"2,150.75",EUR,"2,150.75",EUR,Stipendio gennaio
+12/01/2026,Satispay,Caffè,-1.2,EUR,-1.2,EUR,
+15/01/2026,Conto Banca,Bills,-86.3,EUR,-86.3,EUR,Luce
+20/01/2026,Conto Banca,To 'Cash',-200,EUR,-200,EUR,Prelievo
+20/01/2026,Cash,From 'Conto Banca',200,EUR,200,EUR,Prelievo
+02/02/2026,Carta Visa,Benzina,-60,EUR,-60,EUR,Distributore
+14/02/2026,Carta Visa,Books  ,-18.9,EUR,-18.9,EUR,Romanzo
+20/02/2026,Conto Banca,Freelance,"1,200",EUR,"1,200",EUR,Fattura 3
+01/03/2026,Carta Visa,Car,-450,USD,-415.3,EUR,Noleggio a New York
+02/03/2026,Carta Visa,Car,-30,GBP,-30,GBP,Parcheggio a Londra
+10/03/2026,Conto Banca,To 'Satispay',-50,EUR,-50,EUR,Ricarica
+15/01/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/02/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/03/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/04/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/05/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/06/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/07/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/08/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/09/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/10/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/11/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+15/12/2099,Carta Visa,Abbonamenti,-9.99,EUR,-9.99,EUR,Streaming
+20/06/2099,Cash,Gifts,-100,EUR,-100,EUR,Matrimonio

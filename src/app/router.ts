@@ -158,6 +158,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titleKey: 'import.title', fullscreen: true, depth: 1 },
   },
   {
+    path: '/impostazioni/importa/monefy',
+    name: 'import-monefy',
+    component: () => import('@/features/import/MonefyImportView.vue'),
+    meta: { titleKey: 'import.monefy.title', fullscreen: true, depth: 2 },
+  },
+  {
     path: '/impostazioni/regole',
     name: 'import-rules',
     component: () => import('@/features/import/ImportRulesView.vue'),

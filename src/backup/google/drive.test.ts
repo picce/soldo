@@ -3,6 +3,7 @@ import type { FakeDrive } from '@/test/fake-drive'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeDrive, fakeDriveFetch } from '@/test/fake-drive'
 import { BackupProviderError } from '../provider'
+import { BACKUP_FORMAT } from '../version'
 import { accessToken, resetGoogleAuth } from './auth'
 import { forgetDriveFolder, googleDrive } from './drive'
 
@@ -56,7 +57,7 @@ describe('google drive provider', () => {
       parents: [folders[0]!.id],
       appProperties: {
         soldo: 'backup',
-        format: '4',
+        format: String(BACKUP_FORMAT),
         day: '2026-11-04',
         transactions: '12',
       },
