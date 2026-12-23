@@ -469,7 +469,7 @@ watch(step, async (current, previous) => {
       </p>
       <template v-else>
         <p class="monefy__note type-small">
-          <AppIcon name="warning-circle" class="monefy__note-icon" />
+          <AppIcon name="warning" class="monefy__note-icon" />
           {{ t('import.monefy.preview.balances') }}
         </p>
 

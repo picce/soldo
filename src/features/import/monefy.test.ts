@@ -1,6 +1,10 @@
 import type { LinkContext, MonefyChoices } from './monefy-links'
 import type { Account, Category, CategoryPreset, ImportLink, PaymentMethod, PaymentPreset, Recurrence, Transaction } from '@/db/schema'
 import { describe, expect, it } from 'vitest'
+import phIcons from '@/assets/icons/ph.json'
+import { ACCOUNT_ICONS } from '@/features/accounts/icons'
+import { CATEGORY_ICONS } from '@/features/categories/icons'
+import { PAYMENT_ICONS } from '@/features/payments/icons'
 import { readCsv } from '@/import/csv'
 import { monefyExternalIds, monefyTransferIds } from '@/import/external-id'
 import { fixtureText } from '@/import/fixtures/files'
@@ -9,6 +13,7 @@ import { splitByDate } from '@/import/monefy-series'
 import {
   accountIconsFor,
   allLinked,
+  CATEGORY_ICON_RULES,
   categoryIconFor,
   draftAccountId,
   draftCategoryId,
@@ -260,6 +265,31 @@ describe('icons', () => {
     ['Conto Banca', 'bank', 'bank'],
   ])('of the account %s are %s and %s', (name, account, methodIcon) => {
     expect(accountIconsFor(name)).toEqual({ account, method: methodIcon })
+  })
+
+  it('are in the pickers of the app and drawn in Light', () => {
+    const categories = [
+      ...CATEGORY_ICON_RULES.map(([icon]) => icon),
+      categoryIconFor('Xyz'),
+    ]
+    const accounts = [
+      'Cash',
+      'Carta',
+      'Satispay',
+      'Risparmi',
+      'Banca',
+    ].map(accountIconsFor)
+    const notIn = (icons: string[], list: readonly string[]) => icons.filter(icon => !list.includes(icon))
+    expect(notIn(categories, CATEGORY_ICONS)).toEqual([])
+    expect(notIn(accounts.map(icons => icons.account), ACCOUNT_ICONS)).toEqual([])
+    expect(notIn(accounts.map(icons => icons.method), PAYMENT_ICONS)).toEqual([])
+    // 'plus' marks the new ones in the lists of choices (MonefyLinks).
+    const used = [
+      ...categories,
+      ...accounts.flatMap(icons => [icons.account, icons.method]),
+      'plus',
+    ]
+    expect(used.filter(icon => !(`${icon}-light` in phIcons.icons))).toEqual([])
   })
 })
 

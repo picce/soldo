@@ -224,7 +224,7 @@ export function allLinked(names: MonefyNames, context: LinkContext): boolean {
 type IconRule = readonly [icon: string, keywords: readonly string[]]
 
 /** Icons of new categories, all in the picker (src/features/categories/icons.ts). */
-const CATEGORY_ICON_RULES: readonly IconRule[] = [
+export const CATEGORY_ICON_RULES: readonly IconRule[] = [
   [
     'fork-knife',
     [
