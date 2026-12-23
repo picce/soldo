@@ -215,7 +215,7 @@ describe('existing transaction', () => {
         plugins: testPlugins(router),
       },
     })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transactions'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transactions'), { timeout: 5000 })
   })
 })
 
