@@ -1,6 +1,7 @@
 import type { Cell, ImportedRow } from './types'
 import { isCamt, readCamt } from './camt'
 import { readCsv } from './csv'
+import { isMonefyTable } from './monefy'
 import { isOfx, readOfx } from './ofx'
 import { isQif, readQif } from './qif'
 import { decodeText } from './text'
@@ -9,7 +10,8 @@ import { isZip } from './zip'
 
 /**
  * Opens a bank statement (docs/specs/released/import-da-file.md) and tells what it is: a sheet whose
- * columns are still to be chosen (CSV, Excel), or movements already read (OFX, QIF, CAMT.053).
+ * columns are still to be chosen (CSV, Excel), movements already read (OFX, QIF, CAMT.053), or
+ * the export of Monefy, whose columns are known (docs/specs/import-da-monefy.md).
  */
 
 export type StatementFormat = 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt'
@@ -17,6 +19,7 @@ export type StatementFormat = 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt'
 export type Statement
   = | { kind: 'sheet', format: 'csv' | 'xlsx', fileName: string, table: Cell[][] }
     | { kind: 'rows', format: 'ofx' | 'qif' | 'camt', fileName: string, rows: ImportedRow[] }
+    | { kind: 'monefy', format: 'csv' | 'xlsx', fileName: string, table: Cell[][] }
 
 /** `empty`: nothing to import; `unsupported`: old Excel, PDF, any other file; `unreadable`: broken. */
 export type StatementError = 'empty' | 'unsupported' | 'unreadable'
@@ -43,6 +46,23 @@ function isBinary(text: string): boolean {
 
 const fail = (error: StatementError): StatementReading => ({ ok: false, error })
 
+/** A sheet to map, or the export of Monefy when its header says so. */
+function sheet(format: 'csv' | 'xlsx', fileName: string, table: Cell[][]): StatementReading {
+  if (!table.length)
+    return fail('empty')
+  return {
+    ok: true,
+    statement: {
+      kind: isMonefyTable(table)
+        ? 'monefy'
+        : 'sheet',
+      format,
+      fileName,
+      table,
+    },
+  }
+}
+
 export async function readStatementBytes(bytes: Uint8Array<ArrayBuffer>, fileName: string): Promise<StatementReading> {
   if (!bytes.length)
     return fail('empty')
@@ -56,17 +76,7 @@ export async function readStatementBytes(bytes: Uint8Array<ArrayBuffer>, fileNam
     catch {
       return fail('unsupported')
     }
-    return table.length
-      ? {
-          ok: true,
-          statement: {
-            kind: 'sheet',
-            format: 'xlsx',
-            fileName,
-            table,
-          },
-        }
-      : fail('empty')
+    return sheet('xlsx', fileName, table)
   }
 
   const text = decodeText(bytes)
@@ -97,18 +107,7 @@ export async function readStatementBytes(bytes: Uint8Array<ArrayBuffer>, fileNam
     return rows('qif', readQif(text))
   if (/^\s*</.test(text))
     return fail('unsupported')
-  const table = readCsv(text)
-  return table.length
-    ? {
-        ok: true,
-        statement: {
-          kind: 'sheet',
-          format: 'csv',
-          fileName,
-          table,
-        },
-      }
-    : fail('empty')
+  return sheet('csv', fileName, readCsv(text))
 }
 
 export async function readStatement(file: File): Promise<StatementReading> {
