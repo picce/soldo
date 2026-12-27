@@ -1,10 +1,13 @@
-import type { Account, AccountType, PaletteColor } from '../schema'
+import type { Account, AccountType, PaletteColor, Transaction } from '../schema'
+import type { IsoDate } from '@/domain/dates'
+import { accountBalances } from '@/domain/balances'
+import { isFinished } from '@/domain/recurrences'
 import { db } from '../database'
 import { accountName } from '../names'
 import { firstActiveAccount } from '../payment-defaults'
 import { newRecord, now } from '../records'
 import { DEFAULT_CURRENCY } from '../schema'
-import { countRecurrenceUses } from './recurrences'
+import { countRecurrenceUses, listRecurrences } from './recurrences'
 
 export interface AccountQuery {
   /** Archived accounts are hidden unless asked for (they stay in the history). */
@@ -37,6 +40,14 @@ export class LastAccountError extends Error {
   constructor(readonly accountId: string) {
     super(`Account ${accountId} is the last active one`)
     this.name = 'LastAccountError'
+  }
+}
+
+/** Refusal to purge an account whose transactions are not the ones the user has just read about. */
+export class PurgeChangedError extends Error {
+  constructor(readonly accountId: string) {
+    super(`The transactions of account ${accountId} have changed`)
+    this.name = 'PurgeChangedError'
   }
 }
 
@@ -241,5 +252,98 @@ export async function restoreAccount(id: string, methodIds: string[] = []): Prom
       updatedAt: now(),
     })
     await bringPaymentMethodsBack(id, methodIds)
+  })
+}
+
+export interface BalanceChange {
+  account: Account
+  beforeCents: number
+  afterCents: number
+}
+
+/** What `purgeAccountTransactions` would remove and change (docs/specs/eliminare-movimenti-conto.md). */
+export interface AccountPurgeSummary {
+  total: number
+  expenses: number
+  income: number
+  transfers: number
+  /** Among all of them, those dated after today. */
+  future: number
+  firstDate: IsoDate
+  lastDate: IsoDate
+  balance: BalanceChange
+  /** The other accounts, with the transfers they lose. */
+  others: (BalanceChange & { transfers: number })[]
+  /** Series on the account that will keep adding transactions. */
+  activeRecurrences: number
+  /** The transactions as they are now: the purge refuses to go on if they are not the same. */
+  snapshot: string
+}
+
+function onAccount(id: string) {
+  return (transaction: Transaction) => transaction.accountId === id || transaction.toAccountId === id
+}
+
+function snapshotOf(transactions: Transaction[]): string {
+  return transactions.map(transaction => `${transaction.id}@${transaction.updatedAt}`).sort().join('|')
+}
+
+/** Undefined when the account does not exist or has no transactions. */
+export async function accountPurgeSummary(id: string, today: IsoDate): Promise<AccountPurgeSummary | undefined> {
+  return db.transaction('r', db.accounts, db.transactions, db.recurrences, async () => {
+    const accounts = await listAccounts({ includeArchived: true })
+    const account = accounts.find(item => item.id === id)
+    const all = await db.transactions.filter(transaction => transaction.deletedAt === null).toArray()
+    const belongs = onAccount(id)
+    const removed = all.filter(belongs)
+    if (!account || !removed.length)
+      return undefined
+    const before = accountBalances(accounts, all, today)
+    const after = accountBalances(accounts, all.filter(transaction => !belongs(transaction)), today)
+    const change = (item: Account): BalanceChange => ({
+      account: item,
+      beforeCents: before.get(item.id)!,
+      afterCents: after.get(item.id)!,
+    })
+    const count = (kind: Transaction['kind']) => removed.filter(transaction => transaction.kind === kind).length
+    const dates = removed.map(transaction => transaction.date).sort()
+    const recurrences = (await listRecurrences()).filter(recurrence =>
+      (recurrence.template.accountId === id || recurrence.template.toAccountId === id) && !isFinished(recurrence, today))
+    return {
+      total: removed.length,
+      expenses: count('expense'),
+      income: count('income'),
+      transfers: count('transfer'),
+      future: dates.filter(date => date > today).length,
+      firstDate: dates[0]!,
+      lastDate: dates.at(-1)!,
+      balance: change(account),
+      others: accounts
+        .filter(item => item.id !== id)
+        .map(item => ({
+          ...change(item),
+          transfers: removed.filter(onAccount(item.id)).length,
+        }))
+        .filter(item => item.transfers > 0),
+      activeRecurrences: recurrences.length,
+      snapshot: snapshotOf(removed),
+    }
+  })
+}
+
+/**
+ * Removes for good every transaction on the account, transfers on either side included: there is
+ * no undo. The ones deleted before go too, so an import can bring them back. Throws
+ * PurgeChangedError, and removes nothing, if the transactions are not those of `snapshot`.
+ * Returns how many the user could see.
+ */
+export async function purgeAccountTransactions(id: string, snapshot: string): Promise<number> {
+  return db.transaction('rw', db.transactions, async () => {
+    const rows = await db.transactions.filter(onAccount(id)).toArray()
+    const visible = rows.filter(transaction => transaction.deletedAt === null)
+    if (snapshotOf(visible) !== snapshot)
+      throw new PurgeChangedError(id)
+    await db.transactions.bulkDelete(rows.map(transaction => transaction.id))
+    return visible.length
   })
 }

@@ -1,6 +1,6 @@
 # Eliminare tutti i movimenti di un conto
 
-> **Stato**: Bozza (non implementata)
+> **Stato**: Parziale (implementata su `feature/eliminare-movimenti-conto`, in attesa di rilascio)
 > **Data**: 2026-12-27
 > **Ambito**: Dalla pagina di un conto si eliminano per sempre tutti i suoi movimenti, con una pagina dedicata che dice cosa si perde, propone un backup e chiede di scrivere il nome del conto. È l'unica eliminazione di Soldo senza «Annulla».
 > **Spec collegate**: estende [`released/conti-pagamenti-trasferimenti.md`](./released/conti-pagamenti-trasferimenti.md) (pagina del conto, saldi, trasferimenti); tocca [`released/movimenti.md`](./released/movimenti.md) (eliminazione), [`released/ricorrenze.md`](./released/ricorrenze.md), [`released/import-da-file.md`](./released/import-da-file.md) (doppioni), [`released/backup-manuale.md`](./released/backup-manuale.md) e [`backup-google-drive.md`](./backup-google-drive.md)
@@ -63,7 +63,7 @@ Un trasferimento non diventa un'entrata o un'uscita dell'altro conto: servirebbe
 4. **Prima salva una copia**: spiega che un backup è l'unico modo di tornare indietro, e che ripristinarlo sostituisce tutti i dati del telefono. Pulsante «Esporta backup» (`exportBackup` di `src/backup/export.ts`); a esportazione riuscita la riga dice «Copia salvata». Se il backup automatico è collegato, aggiunge: «Il backup automatico di oggi verrà sostituito con i dati senza questi movimenti.»
 5. **Conferma**: campo `TextField` «Per confermare scrivi {conto}».
 
-Nella barra in basso, «Tieni i movimenti» (secondario) e «Elimina {n} movimenti» (`modifiers="danger"`, già nei token). Il secondo resta disattivato finché il nome non coincide, senza badare a maiuscole, accenti e spazi in eccesso (`normalizeText`). Invio nel campo non conferma. Il focus iniziale è sul titolo, non sul campo.
+Sotto il campo, in fondo alla pagina, «Elimina {n} movimenti» (`modifiers="danger"`, già nei token): non sta nella barra in basso, così ci si arriva solo dopo aver attraversato il resto. Nella barra c'è solo «Tieni i movimenti» (secondario). Il pulsante per eliminare resta disattivato finché il nome non coincide, senza badare a maiuscole, accenti e spazi in eccesso (`normalizeText`). Invio nel campo non conferma. Il campo non prende il focus da solo.
 
 Il backup è consigliato ma non obbligatorio: chi ha appena sbagliato un import non deve essere costretto a salvare un file. Se l'esportazione viene chiusa o fallisce, la pagina lo dice e non segna la copia come salvata.
 
@@ -73,8 +73,8 @@ Dopo l'eliminazione si torna alla pagina del conto, con l'avviso «Eliminati {n}
 
 `src/db/repositories/accounts.ts`:
 
-- `accountPurgeSummary(id, today)`: conteggi per tipo, prima e ultima data, movimenti futuri, saldi prima e dopo del conto e degli altri conti toccati (con `accountBalances` di `src/domain/balances.ts`, così le cifre sono quelle che l'app mostra) e l'elenco degli id visibili;
-- `purgeAccountTransactions(id, expectedIds)`: in una transazione su `transactions` rilegge i movimenti visibili del conto; se non sono più quelli del riepilogo (un'altra scheda, una ricorrenza scattata a mezzanotte) lancia `PurgeChangedError` e non elimina niente; altrimenti `bulkDelete` di tutte le righe con `accountId` o `toAccountId` uguale al conto, eliminate comprese. Restituisce quanti movimenti visibili ha tolto.
+- `accountPurgeSummary(id, today)`: conteggi per tipo, prima e ultima data, movimenti futuri, saldi prima e dopo del conto e degli altri conti toccati (con `accountBalances` di `src/domain/balances.ts`, così le cifre sono quelle che l'app mostra) e un'impronta dei movimenti visibili (`snapshot`: id e data di modifica);
+- `purgeAccountTransactions(id, snapshot)`: in una transazione su `transactions` rilegge i movimenti visibili del conto; se non sono più quelli del riepilogo (un'altra scheda, una ricorrenza scattata a mezzanotte) lancia `PurgeChangedError` e non elimina niente; altrimenti `bulkDelete` di tutte le righe con `accountId` o `toAccountId` uguale al conto, eliminate comprese. Restituisce quanti movimenti visibili ha tolto.
 
 Con `PurgeChangedError` la pagina resta aperta, ricarica i numeri, svuota il campo del nome e dice «I movimenti sono cambiati: ricontrolla». Con qualsiasi altro errore non è stato eliminato niente, e la pagina lo scrive.
 
@@ -94,7 +94,7 @@ Il motore non cambia. «Definitiva» vale per i dati del telefono: i movimenti r
 - Testi in `src/i18n/locales/it.json` ed `en.json`, sotto `accountPurge` (più la riga in `accountEdit`), con i plurali.
 - Avviso leggibile dai lettori di schermo prima del resto; esito dell'esportazione e «I movimenti sono cambiati» in un'area `role="status"`; il pulsante disattivato spiega il perché con `aria-describedby`.
 - Durante l'eliminazione i pulsanti sono disattivati, così un doppio tocco non fa partire due operazioni.
-- Il riquadro di avviso, se diventa un componente, va in `src/components/` e in `/dev/ui`, in chiaro e in scuro. Immagini della pagina in `docs/design/README.md`, senza mockup, come per le pagine dell'import.
+- Il riquadro di avviso è `src/components/DangerNote.vue` (nuovo), mostrato anche in `/dev/ui`. Immagini della pagina in `docs/design/README.md`, senza mockup, come per le pagine dell'import.
 
 ### Test
 
