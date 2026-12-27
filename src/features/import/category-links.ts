@@ -6,7 +6,7 @@ import { normalizeText } from '@/domain/search'
 import { categoryIconFor, colorPicker, draftCategoryId, fitName, namesOfRecord } from './monefy-links'
 
 /**
- * Matching and creating categories read from a bank statement (docs/specs/categorie-nell-import.md):
+ * Matching and creating categories read from a bank statement (docs/specs/released/categorie-nell-import.md):
  * each category name in the file goes to an active category of the same kind, or becomes a draft
  * category (`new:…`) that the preview shows before the import creates it.
  */

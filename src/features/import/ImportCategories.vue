@@ -11,7 +11,7 @@ import ChoiceList from '@/components/ChoiceList.vue'
 import { categoryName } from '@/db/names'
 
 /**
- * The step «Abbina le categorie» of the import from a file (docs/specs/categorie-nell-import.md):
+ * The step «Abbina le categorie» of the import from a file (docs/specs/released/categorie-nell-import.md):
  * a row for each category name found in the file, with where it goes (an active category of the
  * same kind or a new one with its name); a tap opens the list.
  */

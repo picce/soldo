@@ -1,9 +1,9 @@
 # Categorie nell'import da file
 
-> **Stato**: Parziale (implementata su `feature/categorie-nell-import`, in attesa di rilascio)
+> **Stato**: Rilasciata (versione 0.14.0, 2026-12-27)
 > **Data**: 2026-12-27
 > **Ambito**: L'import da file (CSV, Excel `.xlsx`, QIF e OFX) legge anche la categoria dei movimenti quando è presente nel file. Le regole salvate in Soldo restano prioritarie; per il resto, le categorie riconosciute si abbinano subito e per quelle sconosciute l'utente sceglie prima dell'anteprima se abbinarle a una categoria esistente o crearne una nuova.
-> **Spec collegate**: estende [`released/import-da-file.md`](./released/import-da-file.md) (lettura colonne, anteprima, regole, preset, «Annulla»); riusa la logica di abbinamento e creazione categorie di [`released/import-da-monefy.md`](./released/import-da-monefy.md); porta il formato di backup a 6.
+> **Spec collegate**: estende [`released/import-da-file.md`](./import-da-file.md) (lettura colonne, anteprima, regole, preset, «Annulla»); riusa la logica di abbinamento e creazione categorie di [`released/import-da-monefy.md`](./import-da-monefy.md); porta il formato di backup a 6.
 
 ## Panoramica
 
