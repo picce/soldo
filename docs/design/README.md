@@ -94,7 +94,7 @@ Import da file ([spec](../specs/released/import-da-file.md)), del 2026-11-11: ni
 | Movimento del file | <img src="render/import-movimento-chiaro.png" width="220" alt="Movimento del file in chiaro"> | <img src="render/import-movimento-scuro.png" width="220" alt="Movimento del file in scuro"> |
 | Regole delle categorie | <img src="render/regole-chiaro.png" width="220" alt="Regole delle categorie in chiaro"> | <img src="render/regole-scuro.png" width="220" alt="Regole delle categorie in scuro"> |
 
-Import da Monefy ([spec](../specs/import-da-monefy.md)), del 2026-12-23: niente mockup nemmeno qui. «Abbina» è una lista a righe come le Impostazioni: sopra, piccolo, il nome di Monefy con i movimenti; sotto, dove vanno in Soldo; ciò che nascerà dice «Nuovo …» e nel foglio di scelta ha l'icona `plus`. L'anteprima è quella dell'import da file, con ricorrenze e trasferimenti in sezioni loro, prima dei movimenti. Immagini dall'app, a 390 px, con l'export inventato dei test.
+Import da Monefy ([spec](../specs/released/import-da-monefy.md)), del 2026-12-23: niente mockup nemmeno qui. «Abbina» è una lista a righe come le Impostazioni: sopra, piccolo, il nome di Monefy con i movimenti; sotto, dove vanno in Soldo; ciò che nascerà dice «Nuovo …» e nel foglio di scelta ha l'icona `plus`. L'anteprima è quella dell'import da file, con ricorrenze e trasferimenti in sezioni loro, prima dei movimenti. Immagini dall'app, a 390 px, con l'export inventato dei test.
 
 | Schermata | Chiaro | Scuro |
 |---|---|---|

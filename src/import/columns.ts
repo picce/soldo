@@ -24,6 +24,7 @@ export interface GuessedMapping {
   date?: number
   description?: number
   description2?: number
+  category?: number
   amount?: ColumnMapping['amount']
 }
 
@@ -97,6 +98,10 @@ const DESCRIPTION_NAMES = [
   { pattern: /descrizione|description|dettagl|details|beneficiario|payee|esercente|merchant|controparte|counterpart/, score: 3 },
   { pattern: /causale|operazione|tipo|memo|riferimento|reference|narrative|motivo|note/, score: 2 },
 ]
+const CATEGORY_NAMES = [
+  { pattern: /^categori[ae]$|^category$/, score: 3 },
+  { pattern: /categori[ae]|category/, score: 2 },
+]
 
 function scoreName(name: string, table: readonly { pattern: RegExp, score: number }[]): number {
   return table.find(entry => entry.pattern.test(name))?.score ?? 0
@@ -169,9 +174,21 @@ export function guessMapping(table: readonly (readonly Cell[])[], layout: SheetL
       ? cells.reduce<number>((sum, cell) => sum + asText(cell).length, 0) / cells.length
       : 0
   }
-  const textColumns = columns
+  const textCandidates = columns
     .filter(column => !used.has(column) && !dateColumns.includes(column) && nonEmpty(column).length > 0)
     .filter(column => share(column, cell => typeof cell === 'string' && parseSignedAmount(cell) === null) >= 0.6)
+  const category = textCandidates.length >= 2
+    ? textCandidates
+      .map(column => ({
+        column,
+        score: scoreName(names[column]!, CATEGORY_NAMES),
+      }))
+      .filter(entry => entry.score > 0)
+      .sort((a, b) => b.score - a.score || a.column - b.column)[0]
+      ?.column
+    : undefined
+  const textColumns = textCandidates
+    .filter(column => column !== category)
     .map(column => ({
       column,
       score: scoreName(names[column]!, DESCRIPTION_NAMES),
@@ -193,6 +210,9 @@ export function guessMapping(table: readonly (readonly Cell[])[], layout: SheetL
       : {}),
     ...(description2 !== undefined
       ? { description2 }
+      : {}),
+    ...(category !== undefined
+      ? { category }
       : {}),
     ...(amount
       ? { amount }
@@ -237,11 +257,17 @@ export function rowsOf(table: readonly (readonly Cell[])[], layout: SheetLayout,
     const parts = extra && !normalizeText(main).includes(normalizeText(extra))
       ? [main, extra]
       : [main || extra]
+    const category = mapping.category === undefined
+      ? ''
+      : oneLine(asText(row[mapping.category]).trim())
     rows.push({
       line: index + 1,
       date,
       amountCents,
       description: oneLine(parts.join(' ')),
+      ...(category
+        ? { category }
+        : {}),
     })
   }
   return rows

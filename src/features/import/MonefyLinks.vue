@@ -11,7 +11,7 @@ import { accountName, categoryName, paymentMethodName } from '@/db/names'
 import { settleChoices } from './monefy-links'
 
 /**
- * The step «Abbina» of the import from Monefy (docs/specs/import-da-monefy.md, "Interfaccia"): a row
+ * The step «Abbina» of the import from Monefy (docs/specs/released/import-da-monefy.md, "Interfaccia"): a row
  * for each account and each category of the export, with where it goes; a tap opens the list.
  * An account goes to a payment method, a new one (on an account to choose) or a new account
  * with its payment method; a category to one of its kind, or a new one with its name.

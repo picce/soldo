@@ -150,7 +150,7 @@
     "bank": {
       "label": "From your bank",
       "import": "Import a bank statement",
-      "importDetail": "CSV, Excel, OFX, QIF or CAMT.053",
+      "importDetail": "CSV, Excel, OFX, QIF, CAMT.053 or Monefy",
       "rules": "Category rules",
       "rulesCount": "no rules | {n} rule | {n} rules"
     },
@@ -647,6 +647,7 @@
       "file": "File",
       "account": "Account",
       "columns": "Columns",
+      "categories": "Categories",
       "preview": "Preview"
     },
     "file": {
@@ -674,6 +675,7 @@
       "date": "Date",
       "description": "Description",
       "description2": "Other description",
+      "category": "Category",
       "none": "None",
       "amount": "Amount",
       "debit": "Money out (debit)",
@@ -692,10 +694,22 @@
       "read": "No transactions read | One transaction read | {n} transactions read",
       "continue": "Continue"
     },
+    "categories": {
+      "title": "Match categories",
+      "hint": "Soldo matched what it recognized; for the rest choose an existing category or create a new one. Next time it will remember them.",
+      "expense": "Expense categories",
+      "income": "Income categories",
+      "movements": "no transactions | one transaction | {n} transactions",
+      "newCategory": "New category “{name}”",
+      "chooseCategory": "Where do “{name}” transactions go",
+      "created": "No new categories will be created. | One new category will be created. | {n} new categories will be created.",
+      "continue": "Continue"
+    },
     "preview": {
       "title": "Preview",
       "columns": "Change the columns",
-      "new": "no new transactions | one new transaction | {n} new transactions",
+      "categories": "Match categories",
+      "new": "No new transactions | One new transaction | {n} new transactions",
       "imported": "none already imported | one already imported, it won't come in again | {n} already imported, they won't come in again",
       "merge": "none to merge | one to merge with what you entered | {n} to merge with what you entered",
       "hint": "Tap a transaction to change its category, merge it or leave it out.",

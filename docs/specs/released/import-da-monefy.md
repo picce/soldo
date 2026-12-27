@@ -1,9 +1,9 @@
 # Import da Monefy
 
-> **Stato**: Parziale (rilasciata nella versione 0.13.0, 2026-12-23; manca la prova a mano con un export vero, fase 5)
+> **Stato**: Rilasciata (versione 0.13.0, 2026-12-23)
 > **Data**: 2026-12-23
 > **Ambito**: L'import da file riconosce l'export CSV di Monefy e porta in Soldo tutti i movimenti con la loro categoria e il loro conto, abbinati una volta a categorie e pagamenti di Soldo (o creati nuovi). Ricompone i trasferimenti e trasforma le ricorrenze future di Monefy in ricorrenze di Soldo.
-> **Spec collegate**: estende [`released/import-da-file.md`](./released/import-da-file.md) (lettura, anteprima, doppioni, «Annulla»); crea conti e pagamenti di [`released/conti-pagamenti-trasferimenti.md`](./released/conti-pagamenti-trasferimenti.md), categorie di [`released/gestione-categorie.md`](./released/gestione-categorie.md) e ricorrenze di [`released/ricorrenze.md`](./released/ricorrenze.md); porta il formato di backup a 5, dopo il 4 dell'import da file.
+> **Spec collegate**: estende [`released/import-da-file.md`](./import-da-file.md) (lettura, anteprima, doppioni, «Annulla»); crea conti e pagamenti di [`released/conti-pagamenti-trasferimenti.md`](./conti-pagamenti-trasferimenti.md), categorie di [`released/gestione-categorie.md`](./gestione-categorie.md) e ricorrenze di [`released/ricorrenze.md`](./ricorrenze.md); porta il formato di backup a 5, dopo il 4 dell'import da file.
 
 ## Panoramica
 
@@ -116,7 +116,7 @@ La seconda volta che si apre un export di Monefy, gli abbinamenti sono già rico
 2. **Dati**: `ImportLink`, database 4, backup di formato 5, `commitMonefyImport` e `undoMonefyImport` con i test.
 3. **Abbina**: `monefy-links.ts`, `MonefyLinks.vue`, la pagina `MonefyImportView.vue`.
 4. **Anteprima e import**: righe, trasferimenti, ricorrenze, righe future, riepilogo, «Annulla», e2e.
-5. **Verifica finale**: `pnpm check` e `pnpm test:e2e` verdi; prova a mano con un export vero di Monefy, in locale e senza aggiungerlo al repository: i totali per categoria e per mese in Statistiche devono coincidere con quelli di Monefy.
+5. **Verifica finale**: `pnpm check` e `pnpm test:e2e` verdi; prova a mano con un export vero di Monefy, in locale e senza aggiungerlo al repository: i totali per categoria e per mese in Statistiche devono coincidere con quelli di Monefy. Fatta il 2026-12-23 sull'anteprima di `develop`, con un export di circa 3.000 righe e otto conti: novembre e dicembre, categoria per categoria, e l'anno 2026 coincidono al centesimo; sette serie diventano ricorrenze, le due righe future isolate restano fuori e il secondo import non porta niente.
 
 ## Rischi e domande aperte
 
@@ -124,4 +124,5 @@ La seconda volta che si apre un export di Monefy, gli abbinamenti sono già rico
 - **Doppioni con l'estratto conto**: un movimento venuto da Monefy ha un `externalId` e non è proposto come doppione quando si importa poi l'estratto conto della banca. Nel periodo in cui si usano tutti e due, conviene importare l'estratto conto solo dopo l'ultima data di Monefy.
 - **Molte categorie nuove**: un export vero ne crea facilmente più di dieci, e la griglia dell'aggiunta rapida si allunga. Si possono archiviare dopo, oppure abbinare a una categoria esistente nel passo Abbina.
 - **Ricorrenze già passate tra export e import**: una riga futura nel giorno dell'export può essere passata il giorno dell'import. Il confine è oggi, non la data dell'export: quella riga entra come movimento e la serie comincia dall'occorrenza successiva.
+- **Pagamento con lo stesso nome su un altro conto**: un conto di Monefy che ha il nome di un pagamento di Soldo (Satispay) si abbina a quel pagamento, che sta sul conto Contanti: i suoi movimenti pesano sul saldo dei contanti, mentre in Monefy avevano un saldo loro. Nel passo Abbina si può scegliere un conto nuovo.
 - **Lunghezza dell'anteprima**: alcune migliaia di righe; il blocco da 300 va confermato su un telefono di fascia media.

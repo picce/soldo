@@ -1,4 +1,4 @@
-import type { Category, ImportColumnMapping, ImportPreset, ImportRule, Transaction } from '../schema'
+import type { Category, CategoryKind, ImportColumnMapping, ImportLink, ImportPreset, ImportRule, PaletteColor, Transaction } from '../schema'
 import type { DuplicateCandidate } from '@/import/duplicates'
 import { addDays, isIsoDate } from '@/domain/dates'
 import { isValidAmountCents } from '@/domain/money'
@@ -7,6 +7,7 @@ import { DUPLICATE_DAYS } from '@/import/duplicates'
 import { db } from '../database'
 import { newRecord, now } from '../records'
 import { DEFAULT_CURRENCY, MAX_RULE_PATTERN } from '../schema'
+import { createCategory } from './categories'
 
 /**
  * The import from a bank statement in the database (docs/specs/released/import-da-file.md, "Dati"):
@@ -176,12 +177,16 @@ export async function fallbackCategories(): Promise<Record<RuleKind, string | un
 
 export interface ImportPlan {
   accountId: string
+  /** New categories created by this import; rows, rules and links may point to `key`. */
+  categories?: { key: string, kind: CategoryKind, name: string, icon: string, color: PaletteColor }[]
   /** Rows to add, the amount with its sign as read. */
   add: { externalId: string, date: string, amountCents: number, note: string, categoryId: string }[]
   /** Transactions typed by hand that the statement confirms: they get the id of the row. */
   merge: { transactionId: string, externalId: string }[]
   /** Rules chosen in the preview. */
   rules: ImportRuleInput[]
+  /** Category links of the file (`source: 'file'`), remembered for the next imports. */
+  links?: { kind: CategoryKind, name: string, targetId: string }[]
   /** How this file was read, for the next one of the same bank. */
   preset?: Omit<ImportPresetInput, 'accountId'>
 }
@@ -191,11 +196,18 @@ export interface ImportResult {
   added: string[]
   merged: string[]
   rulesCreated: string[]
+  /** Saved rules as they were before the import changed them. */
+  rulesBefore: ImportRule[]
+  categoriesCreated: string[]
+  linksAdded: string[]
+  /** Links as they were before the import changed them. */
+  linksBefore: ImportLink[]
 }
 
 /**
- * Adds the movements, merges the duplicates, keeps rules and preset, in one transaction:
- * all of it or nothing. Expenses get the first payment method of the account, if it has one.
+ * Adds the movements, creates any new categories, merges the duplicates, keeps rules, links and
+ * preset, in one transaction: all of it or nothing. Expenses get the first payment method of the
+ * account, if it has one.
  */
 export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
   for (const row of plan.add) {
@@ -204,8 +216,10 @@ export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
   }
   return db.transaction('rw', [
     db.transactions,
+    db.categories,
     db.importRules,
     db.importPresets,
+    db.importLinks,
     db.paymentMethods,
     db.accounts,
   ], async () => {
@@ -217,6 +231,25 @@ export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
       .toArray())
       .sort((a, b) => a.order - b.order)[0]
 
+    const categoryKeys = new Map<string, string>()
+    for (const item of plan.categories ?? []) {
+      const category = await createCategory({
+        kind: item.kind,
+        name: item.name,
+        icon: item.icon,
+        color: item.color,
+      })
+      categoryKeys.set(item.key, category.id)
+    }
+    const resolveCategory = (id: string): string => {
+      const created = categoryKeys.get(id)
+      if (created !== undefined)
+        return created
+      if (id.startsWith('new:'))
+        throw new RangeError(`No new category ${id}`)
+      return id
+    }
+
     const transactions: Transaction[] = plan.add.map(row => ({
       ...newRecord(),
       kind: row.amountCents < 0
@@ -226,7 +259,7 @@ export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
       currency: account.currency || DEFAULT_CURRENCY,
       date: row.date,
       accountId: plan.accountId,
-      categoryId: row.categoryId,
+      categoryId: resolveCategory(row.categoryId),
       note: row.note,
       source: 'import',
       externalId: row.externalId,
@@ -240,12 +273,54 @@ export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
     for (const item of plan.merge)
       await db.transactions.update(item.transactionId, { externalId: item.externalId, updatedAt: timestamp })
 
+    const savedRules = new Map((await db.importRules.toArray()).map(rule => [rule.id, rule]))
     const rulesCreated: string[] = []
+    const rulesBefore: ImportRule[] = []
     for (const input of plan.rules) {
-      const { rule, created } = await saveImportRule(input)
+      const { rule, created } = await saveImportRule({
+        ...input,
+        categoryId: resolveCategory(input.categoryId),
+      })
+      const before = savedRules.get(rule.id)
       if (created)
         rulesCreated.push(rule.id)
+      else if (before)
+        rulesBefore.push(before)
     }
+
+    const linksAdded: string[] = []
+    const linksBefore: ImportLink[] = []
+    if (plan.links?.length) {
+      const saved = new Map((await db.importLinks.where('source').equals('file').toArray())
+        .map(link => [`${link.kind}|${link.name}`, link]))
+      for (const item of plan.links) {
+        const targetId = resolveCategory(item.targetId)
+        const existing = saved.get(`${item.kind}|${item.name}`)
+        if (existing) {
+          if (existing.targetId === targetId && existing.deletedAt === null)
+            continue
+          linksBefore.push(existing)
+          await db.importLinks.put({
+            ...existing,
+            targetId,
+            updatedAt: timestamp,
+            deletedAt: null,
+          })
+          continue
+        }
+        const link: ImportLink = {
+          ...newRecord(),
+          source: 'file',
+          kind: item.kind,
+          name: item.name,
+          targetId,
+        }
+        await db.importLinks.add(link)
+        saved.set(`${item.kind}|${item.name}`, link)
+        linksAdded.push(link.id)
+      }
+    }
+
     if (plan.preset)
       await saveImportPresetIn({ ...plan.preset, accountId: plan.accountId })
 
@@ -253,16 +328,28 @@ export async function commitImport(plan: ImportPlan): Promise<ImportResult> {
       added: transactions.map(transaction => transaction.id),
       merged: plan.merge.map(item => item.transactionId),
       rulesCreated,
+      rulesBefore,
+      categoriesCreated: [
+        ...categoryKeys.values(),
+      ],
+      linksAdded,
+      linksBefore,
     }
   })
 }
 
 /**
  * Undoes commitImport («Annulla» in the notice): the added movements go for good, so the same
- * file can be imported again; the merged ones lose the id; the new rules go. The preset stays.
+ * file can be imported again; the merged ones lose the id; the new rules and categories go;
+ * the changed rules and the category links go back to what they were. The preset stays.
  */
 export async function undoImport(result: ImportResult): Promise<void> {
-  await db.transaction('rw', db.transactions, db.importRules, async () => {
+  await db.transaction('rw', [
+    db.transactions,
+    db.categories,
+    db.importRules,
+    db.importLinks,
+  ], async () => {
     await db.transactions.bulkDelete(result.added)
     const timestamp = now()
     for (const id of result.merged) {
@@ -273,5 +360,9 @@ export async function undoImport(result: ImportResult): Promise<void> {
       }
     }
     await db.importRules.bulkDelete(result.rulesCreated)
+    await db.importRules.bulkPut(result.rulesBefore)
+    await db.categories.bulkDelete(result.categoriesCreated)
+    await db.importLinks.bulkDelete(result.linksAdded)
+    await db.importLinks.bulkPut(result.linksBefore)
   })
 }

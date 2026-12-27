@@ -36,7 +36,7 @@ import { buildMonefyPreview, countMonefy, duplicateGroups, toMonefyPlan, withDup
 import MonefyLinks from './MonefyLinks.vue'
 
 /**
- * The import from Monefy (docs/specs/import-da-monefy.md, "Interfaccia"), after the file chosen in
+ * The import from Monefy (docs/specs/released/import-da-monefy.md, "Interfaccia"), after the file chosen in
  * the import: «Abbina» (the address without `passo`), then the preview (`?passo=anteprima`).
  * When every name of the export already has its link, it opens on the preview.
  */

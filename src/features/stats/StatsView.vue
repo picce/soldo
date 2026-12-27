@@ -138,9 +138,9 @@ function bare(cents: number): string {
   return formatAmount(cents, intlLocale.value)
 }
 
-/** Values of the axis: whole euros, «1.000». */
+/** Values of the axis: whole euros, «1.000», grouped like the amounts (Italian would leave «5000»). */
 function tick(cents: number): string {
-  return new Intl.NumberFormat(intlLocale.value, { maximumFractionDigits: 0 }).format(cents / 100)
+  return new Intl.NumberFormat(intlLocale.value, { maximumFractionDigits: 0, useGrouping: 'always' }).format(cents / 100)
 }
 
 const now = computed(() => rows.value

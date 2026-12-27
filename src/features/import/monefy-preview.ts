@@ -8,7 +8,7 @@ import { nameKey } from '@/import/monefy'
 import { isDraft } from './monefy-links'
 
 /**
- * The preview of the import from Monefy (docs/specs/import-da-monefy.md, "Interfaccia"): the
+ * The preview of the import from Monefy (docs/specs/released/import-da-monefy.md, "Interfaccia"): the
  * movements with the category and the payment method of their links, the transfers and the
  * series, and from them what commitMonefyImport receives.
  */

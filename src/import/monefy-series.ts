@@ -7,7 +7,7 @@ import { isValidInterval, occurrence } from '@/domain/recurrences'
 import { nameKey } from './monefy'
 
 /**
- * The recurring movements of Monefy (docs/specs/import-da-monefy.md, "Lettura"): Monefy writes
+ * The recurring movements of Monefy (docs/specs/released/import-da-monefy.md, "Lettura"): Monefy writes
  * them in the export a year ahead, one row per date. The rows after today that a schedule of
  * Soldo generates all of become a series; the others stay single.
  */

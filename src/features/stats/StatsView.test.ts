@@ -129,6 +129,8 @@ describe('statsView', () => {
     expect(text(wrapper, '.stats-card')).toContain('rispetto al 2025, fino al 7 nov')
     const chart = wrapper.get('[role="group"][aria-label="Entrate e uscite mese per mese"]')
     expect(chart.findAll('tbody tr')).toHaveLength(12)
+    // Grouped like the amounts, even with four digits: Italian alone would write «1000».
+    expect(chart.findAll('.bar-chart__tick').map(tick => tick.text())).toContain('1.000')
     await chart.trigger('keydown', { key: 'Home' })
     for (let step = 0; step < 9; step++)
       await chart.trigger('keydown', { key: 'ArrowRight' })

@@ -20,6 +20,8 @@ export interface ImportedRow {
   amountCents: number
   /** Description of the bank, one line. */
   description: string
+  /** Category name read from the file, when present. */
+  category?: string
 }
 
 /** Which columns of a sheet hold what, by index; kept in the presets of the database. */

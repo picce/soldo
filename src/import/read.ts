@@ -11,7 +11,7 @@ import { isZip } from './zip'
 /**
  * Opens a bank statement (docs/specs/released/import-da-file.md) and tells what it is: a sheet whose
  * columns are still to be chosen (CSV, Excel), movements already read (OFX, QIF, CAMT.053), or
- * the export of Monefy, whose columns are known (docs/specs/import-da-monefy.md).
+ * the export of Monefy, whose columns are known (docs/specs/released/import-da-monefy.md).
  */
 
 export type StatementFormat = 'csv' | 'xlsx' | 'ofx' | 'qif' | 'camt'

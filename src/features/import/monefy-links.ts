@@ -10,7 +10,7 @@ import { i18n, SUPPORTED_LOCALES } from '@/i18n'
 import { nameKey } from '@/import/monefy'
 
 /**
- * Where the names of Monefy go in Soldo (docs/specs/import-da-monefy.md, "Abbinamenti"): each
+ * Where the names of Monefy go in Soldo (docs/specs/released/import-da-monefy.md, "Abbinamenti"): each
  * account to a payment method, which brings its account; each category to a category of the
  * same kind. What does not exist yet is a draft, with an id that starts with `new:`, so the
  * preview can show it before the import creates it.
@@ -107,7 +107,7 @@ export function namesOf(rows: readonly MonefyRow[], transfers: readonly MonefyTr
 }
 
 /** Every name a record answers to: its own, or its default name in each language of the app. */
-function namesOfRecord(group: 'categories' | 'accounts' | 'payments', record: { name?: string, preset?: string }): string[] {
+export function namesOfRecord(group: 'categories' | 'accounts' | 'payments', record: { name?: string, preset?: string }): string[] {
   if (record.name) {
     return [
       normalizeText(record.name),
@@ -589,7 +589,7 @@ export function accountIconsFor(name: string): { account: string, method: string
 }
 
 /** The colors to give, one after the other: the least used first, the earliest in the palette on a tie. */
-function colorPicker(used: readonly PaletteColor[]): () => PaletteColor {
+export function colorPicker(used: readonly PaletteColor[]): () => PaletteColor {
   const uses = new Map<PaletteColor, number>(PALETTE_COLORS.map(color => [color, 0]))
   for (const color of used)
     uses.set(color, (uses.get(color) ?? 0) + 1)

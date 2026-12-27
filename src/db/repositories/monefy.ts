@@ -11,7 +11,7 @@ import { createRecurrence } from './recurrences'
 import { validateKind } from './transactions'
 
 /**
- * The import from Monefy in the database (docs/specs/import-da-monefy.md, "Dati"): the links of
+ * The import from Monefy in the database (docs/specs/released/import-da-monefy.md, "Dati"): the links of
  * its names, and the import itself, all or nothing, with its undo. What the import creates is
  * named by a key, so a row can point to a category that does not exist yet.
  */
@@ -51,11 +51,11 @@ export interface MonefyImportResult {
   linksBefore: ImportLink[]
 }
 
-/** The links of Monefy still in place. */
-export async function listImportLinks(): Promise<ImportLink[]> {
+/** The saved import links still in place for `source` (Monefy by default). */
+export async function listImportLinks(source: ImportLink['source'] = 'monefy'): Promise<ImportLink[]> {
   return db.importLinks
     .where('source')
-    .equals('monefy')
+    .equals(source)
     .filter(link => link.deletedAt === null)
     .toArray()
 }

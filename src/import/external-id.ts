@@ -24,7 +24,7 @@ function countedIds(keys: readonly string[], prefix: string): Promise<string[]> 
 }
 
 /**
- * Ids of the rows of a Monefy export (docs/specs/import-da-monefy.md): account and category count
+ * Ids of the rows of a Monefy export (docs/specs/released/import-da-monefy.md): account and category count
  * too, so the same expense in two categories stays two.
  */
 export function monefyExternalIds(rows: readonly MonefyRow[]): Promise<string[]> {

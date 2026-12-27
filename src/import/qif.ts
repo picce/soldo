@@ -17,6 +17,15 @@ interface QifRecord {
   amount: string
   payee: string
   memo: string
+  category: string
+}
+
+/** Category from a QIF `L` line: ignores `[Account]` transfers and strips `/Class`. */
+function qifCategory(value: string): string {
+  const withoutClass = value.split('/')[0]!.trim()
+  if (!withoutClass || (withoutClass.startsWith('[') && withoutClass.endsWith(']')))
+    return ''
+  return oneLine(withoutClass)
 }
 
 export function readQif(text: string): ImportedRow[] {
@@ -27,6 +36,7 @@ export function readQif(text: string): ImportedRow[] {
     amount: '',
     payee: '',
     memo: '',
+    category: '',
   }
   for (const line of text.split(/\r?\n/)) {
     const code = line[0]
@@ -42,6 +52,7 @@ export function readQif(text: string): ImportedRow[] {
         amount: '',
         payee: '',
         memo: '',
+        category: '',
       }
     }
     else if (code === 'D') {
@@ -55,6 +66,9 @@ export function readQif(text: string): ImportedRow[] {
     }
     else if (code === 'M') {
       current.memo = value
+    }
+    else if (code === 'L') {
+      current.category = value
     }
   }
   if (current.date && current.amount)
@@ -70,11 +84,15 @@ export function readQif(text: string): ImportedRow[] {
     const description = record.memo && !record.payee.toLowerCase().includes(record.memo.toLowerCase())
       ? `${record.payee} ${record.memo}`
       : record.payee || record.memo
+    const category = qifCategory(record.category)
     rows.push({
       line: record.line,
       date,
       amountCents,
       description: oneLine(description),
+      ...(category
+        ? { category }
+        : {}),
     })
   }
   return rows

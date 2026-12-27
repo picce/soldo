@@ -62,7 +62,8 @@ const NOT_SOLDO: BackupReading = { ok: false, error: 'notSoldo' }
  * Format 1 had no payment methods: the file gets the default ones, on its first account, as the
  * database does when it upgrades. Format 2 needs nothing: format 3 only adds optional fields (the
  * end of a budget, the payment method of a recurrence); format 4 adds the import rules and
- * presets, format 5 the links of the import from Monefy, empty in an older file (format.ts). A file with broken data fails the check that
+ * presets, format 5 the links of the import from Monefy, empty in an older file (format.ts), and
+ * format 6 adds the optional category column on presets and `file` import links. A file with broken data fails the check that
  * follows.
  */
 function upgradeFormat1(raw: object): object {
