@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { CategoryChoices, CategoryNames } from './category-links'
 import type { RowChange } from './ImportRowSheet.vue'
 import type { Fallbacks, PreviewRow } from './preview'
 import type { Choice } from '@/components/ChoiceList.vue'
 import type { ImportRuleInput } from '@/db/repositories/import'
-import type { Transaction } from '@/db/schema'
+import type { Category, Transaction } from '@/db/schema'
 import type { GuessedMapping, SheetLayout } from '@/import/columns'
 import type { Statement, StatementError } from '@/import/read'
 import type { DateFormat, ImportedRow } from '@/import/types'
@@ -26,12 +27,22 @@ import {
   listImportRules,
   undoImport,
 } from '@/db/repositories/import'
+import { listImportLinks } from '@/db/repositories/monefy'
 import { useLiveQuery } from '@/db/useLiveQuery'
 import DayGroup from '@/features/transactions/DayGroup.vue'
 import { dateFormatOf, findLayout, guessMapping, isComplete, rowsOf, signatureOf } from '@/import/columns'
 import { findPossibleDuplicates } from '@/import/duplicates'
 import { externalIds } from '@/import/external-id'
 import { readStatement } from '@/import/read'
+import { matchRule } from '@/import/rules'
+import {
+  categoryDraftsOf,
+  categoryNamesOf,
+  hasCategoryNames,
+  hasNewCategory,
+  suggestFileCategoryChoices,
+} from './category-links'
+import ImportCategories from './ImportCategories.vue'
 import ImportColumns from './ImportColumns.vue'
 import ImportRow from './ImportRow.vue'
 import ImportRowSheet from './ImportRowSheet.vue'
@@ -42,14 +53,16 @@ import { takeSharedStatement } from './shared'
 /**
  * Import of a bank statement (docs/specs/released/import-da-file.md, "Interfaccia"): one step at a
  * time, written in the address (`?passo=`), so Indietro and the back gesture go to the step
- * before. File, account, columns (CSV and Excel only, skipped when the bank's file is known)
- * and preview; «Importa» adds everything at once and goes to Movimenti, with «Annulla». The
- * export of Monefy has a page of its own (docs/specs/released/import-da-monefy.md).
+ * before. File, account, columns (CSV and Excel only, skipped when the bank's file is known),
+ * categories (when the file has unknown categories not covered by rules) and preview; «Importa»
+ * adds everything at once and goes to Movimenti, with «Annulla». The export of Monefy has a page
+ * of its own (docs/specs/released/import-da-monefy.md).
  */
-type Step = 'file' | 'account' | 'columns' | 'preview'
+type Step = 'file' | 'account' | 'columns' | 'categories' | 'preview'
 const STEP_QUERY: Record<Exclude<Step, 'file'>, string> = {
   account: 'conto',
   columns: 'colonne',
+  categories: 'categorie',
   preview: 'anteprima',
 }
 
@@ -91,6 +104,8 @@ const knownBank = ref(false)
 const accountId = ref<string>()
 const reading = ref(false)
 const fileError = ref<string>()
+const categoriesReady = ref(false)
+const previewReady = ref(false)
 
 const sheet = computed(() => statement.value?.kind === 'sheet'
   ? statement.value
@@ -156,6 +171,8 @@ async function open(file: File) {
     }
     let preferred: string | undefined
     knownBank.value = false
+    categoriesReady.value = false
+    previewReady.value = false
     layout.value = null
     if (result.statement.kind === 'sheet') {
       const found = findLayout(result.statement.table)
@@ -168,7 +185,7 @@ async function open(file: File) {
       const preset = await findImportPreset(signature.value)
       const fits = (column: number | undefined) => column === undefined || column < found.width
       const mapped = preset?.mapping
-      if (preset && mapped && fits(mapped.date) && fits(mapped.description) && fits(mapped.description2)
+      if (preset && mapped && fits(mapped.date) && fits(mapped.description) && fits(mapped.description2) && fits(mapped.category)
         && (mapped.amount.kind === 'single'
           ? fits(mapped.amount.column)
           : fits(mapped.amount.debit) && fits(mapped.amount.credit))) {
@@ -202,40 +219,93 @@ const accountChoices = computed<Choice[]>(() => accounts.value.map(account => ({
   color: account.color,
 })))
 
-async function chooseAccount(id: string) {
-  accountId.value = id
-  if (sheet.value && !(knownBank.value && rows.value.length)) {
-    goTo('columns')
+async function advanceFromColumns() {
+  if (await prepareCategories()) {
+    goTo('categories')
     return
   }
   await preparePreview()
   goTo('preview')
 }
 
+async function chooseAccount(id: string) {
+  accountId.value = id
+  if (sheet.value && !(knownBank.value && rows.value.length)) {
+    goTo('columns')
+    return
+  }
+  await advanceFromColumns()
+}
+
 // The columns.
 async function confirmColumns() {
   // Columns changed by hand: the dates follow the new column, not the preset.
   knownBank.value = false
-  await preparePreview()
-  goTo('preview')
+  await advanceFromColumns()
 }
 
-// The preview.
+// The categories read from the file and the preview state.
+const rowIds = shallowRef<string[]>([])
+const importedIds = shallowRef<Set<string>>(new Set())
+const categoryNames = shallowRef<CategoryNames>({ expense: [], income: [] })
+const categoryChoices = ref<CategoryChoices>({ expense: {}, income: {} })
+const loadedCategories = shallowRef<Category[]>([])
+const activeCategories = computed(() => categories.value.length
+  ? categories.value
+  : loadedCategories.value)
+const categoryDrafts = computed(() => categoryDraftsOf(categoryNames.value, categoryChoices.value, activeCategories.value))
+const hasFileCategories = computed(() => hasCategoryNames(categoryNames.value))
 const previewRows = ref<PreviewRow[]>([])
 const importedCount = ref(0)
 const savedRules = shallowRef<ImportRuleInput[]>([])
 const newRules = ref<ImportRuleInput[]>([])
 const fallbacks = ref<Fallbacks>({ expense: undefined, income: undefined })
-const previewReady = ref(false)
+
+async function prepareCategories(): Promise<boolean> {
+  const current = rows.value
+  const ids = await externalIds(current)
+  const [imported, rules, links, fallback, currentCategories] = await Promise.all([
+    importedExternalIds(ids),
+    listImportRules(),
+    listImportLinks('file'),
+    fallbackCategories(),
+    listCategories(),
+  ])
+  loadedCategories.value = currentCategories
+  // Rules of archived categories wait: the rows go to the file category or the fallback.
+  const active = new Set(currentCategories.map(category => category.id))
+  const activeRules = rules.filter(rule => active.has(rule.categoryId))
+  rowIds.value = ids
+  importedIds.value = imported
+  savedRules.value = activeRules
+  newRules.value = []
+  fallbacks.value = fallback
+
+  const unmatched = current.filter((row, index) => {
+    if (imported.has(ids[index]!))
+      return false
+    const kind = row.amountCents < 0
+      ? 'expense'
+      : 'income'
+    return !matchRule(row.description, kind, activeRules)
+  })
+  const foundNames = categoryNamesOf(unmatched)
+  const suggested = suggestFileCategoryChoices(foundNames, { links, categories: currentCategories })
+  categoryNames.value = foundNames
+  categoryChoices.value = suggested
+  categoriesReady.value = true
+  return hasNewCategory(foundNames, suggested)
+}
+
+async function confirmCategories() {
+  await preparePreview()
+  goTo('preview')
+}
 
 async function preparePreview() {
   const current = rows.value
-  const ids = await externalIds(current)
-  const [imported, rules, fallback] = await Promise.all([
-    importedExternalIds(ids),
-    listImportRules(),
-    fallbackCategories(),
-  ])
+  const ids = rowIds.value
+  const imported = importedIds.value
   const fresh = current
     .map((row, index) => ({ key: ids[index]!, date: row.date, amountCents: row.amountCents }))
     .filter(row => !imported.has(row.key))
@@ -248,18 +318,15 @@ async function preparePreview() {
     for (const [key, id] of findPossibleDuplicates(fresh, candidates))
       duplicates.set(key, byId.get(id)!)
   }
-  // Rules of archived categories wait: the rows go to the fallback.
-  const active = new Set(categories.value.map(category => category.id))
-  savedRules.value = rules.filter(rule => active.has(rule.categoryId))
   newRules.value = []
-  fallbacks.value = fallback
   const result = buildPreview({
     rows: current,
     ids,
     imported,
     duplicates,
     rules: savedRules.value,
-    fallbacks: fallback,
+    fallbacks: fallbacks.value,
+    fileCategories: categoryDrafts.value.categoryFor,
   })
   previewRows.value = result.rows
   importedCount.value = result.importedCount
@@ -282,7 +349,11 @@ const summary = computed(() => [
     : []),
 ].join(' · '))
 
-const categoryById = computed(() => new Map(categories.value.map(category => [category.id, category])))
+const allCategories = computed(() => [
+  ...activeCategories.value,
+  ...categoryDrafts.value.categories,
+])
+const categoryById = computed(() => new Map(allCategories.value.map(category => [category.id, category])))
 
 const days = computed(() => {
   const groups: { date: string, rows: PreviewRow[], totalCents: number }[] = []
@@ -326,7 +397,7 @@ function applyRow(change: RowChange) {
     previewRows.value = recategorize(previewRows.value, [
       ...newRules.value,
       ...savedRules.value,
-    ], fallbacks.value)
+    ], fallbacks.value, categoryDrafts.value.categoryFor)
   }
 }
 
@@ -346,7 +417,15 @@ async function commit() {
           dateFormat: dateFormat.value,
         }
       : undefined
-    const plan = toPlan(accountId.value, previewRows.value, newRules.value, preset)
+    const plan = toPlan(
+      accountId.value,
+      previewRows.value,
+      newRules.value,
+      preset,
+      hasFileCategories.value
+        ? categoryDrafts.value
+        : undefined,
+    )
     const result = await commitImport(plan)
     const count = plan.add.length + plan.merge.length
     await router.replace({ name: 'transactions' })
@@ -377,6 +456,11 @@ async function commit() {
 watch(step, (current) => {
   if (current !== 'file' && !statement.value) {
     void router.replace({ query: {} })
+  }
+  else if (current === 'categories' && !categoriesReady.value) {
+    void router.replace({
+      query: { passo: STEP_QUERY.account },
+    })
   }
   else if (current === 'preview' && !previewReady.value) {
     void router.replace({
@@ -462,6 +546,21 @@ onMounted(async () => {
       />
     </section>
 
+    <section v-else-if="step === 'categories'" class="import__step" aria-labelledby="import-categories">
+      <h2 id="import-categories" class="import__title type-title">
+        {{ t('import.categories.title') }}
+      </h2>
+      <p class="import__muted type-small">
+        {{ t('import.categories.hint') }}
+      </p>
+      <ImportCategories
+        v-model="categoryChoices"
+        :names="categoryNames"
+        :categories="activeCategories"
+        :drafts="categoryDrafts"
+      />
+    </section>
+
     <section v-else-if="step === 'preview'" class="import__step" aria-labelledby="import-preview">
       <h2 id="import-preview" class="import__title type-title">
         {{ t('import.preview.title') }}
@@ -469,9 +568,14 @@ onMounted(async () => {
       <p class="import__muted type-small">
         {{ summary }}
       </p>
-      <button v-if="sheet" type="button" class="import__link type-body" @click="goTo('columns')">
-        {{ t('import.preview.columns') }}
-      </button>
+      <div v-if="sheet || hasFileCategories" class="import__links">
+        <button v-if="sheet" type="button" class="import__link type-body" @click="goTo('columns')">
+          {{ t('import.preview.columns') }}
+        </button>
+        <button v-if="hasFileCategories" type="button" class="import__link type-body" @click="goTo('categories')">
+          {{ t('import.preview.categories') }}
+        </button>
+      </div>
       <p v-if="!previewRows.length" class="import__text type-body">
         {{ t('import.preview.nothing') }}
       </p>
@@ -487,10 +591,10 @@ onMounted(async () => {
           </DayGroup>
         </div>
       </template>
-      <ImportRowSheet v-model:open="rowSheetOpen" :item="editing" :categories="categories" @apply="applyRow" />
+      <ImportRowSheet v-model:open="rowSheetOpen" :item="editing" :categories="allCategories" @apply="applyRow" />
     </section>
 
-    <template v-if="step === 'columns' || (step === 'preview' && previewRows.length)" #footer>
+    <template v-if="step === 'columns' || step === 'categories' || (step === 'preview' && previewRows.length)" #footer>
       <VvButton
         v-if="step === 'columns'"
         :label="t('import.columns.continue')"
@@ -498,6 +602,13 @@ onMounted(async () => {
         class="import__action"
         :disabled="!rows.length"
         @click="confirmColumns"
+      />
+      <VvButton
+        v-else-if="step === 'categories'"
+        :label="t('import.categories.continue')"
+        modifiers="primary"
+        class="import__action"
+        @click="confirmCategories"
       />
       <VvButton
         v-else
@@ -559,6 +670,12 @@ onMounted(async () => {
   flex-direction: column;
   gap: 1.25rem;
   margin-top: 0.25rem;
+}
+
+.import__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 /* A quiet action, as «Scollega» in the Google Drive sheet. */

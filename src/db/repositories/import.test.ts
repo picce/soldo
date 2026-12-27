@@ -194,6 +194,108 @@ describe('commitImport', () => {
     await db.transactions.update(result.added[0]!, { deletedAt: '2026-11-05T12:00:00.000Z' })
     expect(await importedExternalIds(['imp1:a'])).toEqual(new Set(['imp1:a']))
   })
+
+  it('creates new categories, resolves draft ids on rows, rules and links, and undoes all of them', async () => {
+    const existingLinkId = await db.importLinks.add({
+      id: 'old-link',
+      createdAt: '2026-11-01T10:00:00.000Z',
+      updatedAt: '2026-11-01T10:00:00.000Z',
+      deletedAt: null,
+      source: 'file',
+      kind: 'expense',
+      name: 'supermercato',
+      targetId: categories.other!,
+    })
+    const result = await commitImport(plan({
+      categories: [
+        {
+          key: 'new:expense|palestra',
+          kind: 'expense',
+          name: 'Palestra',
+          icon: 'barbell',
+          color: 5,
+        },
+      ],
+      add: [
+        {
+          externalId: 'imp1:gym',
+          date: '2026-03-04',
+          amountCents: -5000,
+          note: 'VIRGIN ACTIVE',
+          categoryId: 'new:expense|palestra',
+        },
+      ],
+      rules: [
+        {
+          pattern: 'virgin',
+          kind: 'expense',
+          categoryId: 'new:expense|palestra',
+        },
+      ],
+      links: [
+        {
+          kind: 'expense',
+          name: 'palestra',
+          targetId: 'new:expense|palestra',
+        },
+        {
+          kind: 'expense',
+          name: 'supermercato',
+          targetId: categories.groceries!,
+        },
+      ],
+    }))
+
+    expect(result.categoriesCreated).toHaveLength(1)
+    const createdId = result.categoriesCreated[0]!
+    expect((await db.categories.get(createdId))?.name).toBe('Palestra')
+    expect((await db.transactions.get(result.added[0]!))?.categoryId).toBe(createdId)
+    expect((await listImportRules())[0]?.categoryId).toBe(createdId)
+    expect((await db.importLinks.get(existingLinkId))?.targetId).toBe(categories.groceries)
+    expect((await db.importLinks.where('source').equals('file').toArray()).map(link => [link.name, link.targetId])).toEqual(
+      expect.arrayContaining([
+        ['palestra', createdId],
+        ['supermercato', categories.groceries],
+      ]),
+    )
+
+    await undoImport(result)
+    expect(await db.categories.get(createdId)).toBeUndefined()
+    expect(await db.transactions.count()).toBe(0)
+    expect(await listImportRules()).toEqual([])
+    expect((await db.importLinks.where('source').equals('file').toArray()).map(link => [link.name, link.targetId])).toEqual([
+      ['supermercato', categories.other],
+    ])
+  })
+
+  it('gives a saved rule its category back when the import that moved it to a new one is undone', async () => {
+    const { rule } = await saveImportRule({
+      pattern: 'virgin',
+      kind: 'expense',
+      categoryId: categories.other!,
+    })
+    const result = await commitImport(plan({
+      categories: [
+        {
+          key: 'new:expense|palestra',
+          kind: 'expense',
+          name: 'Palestra',
+          icon: 'barbell',
+          color: 5,
+        },
+      ],
+      rules: [
+        {
+          pattern: 'virgin',
+          kind: 'expense',
+          categoryId: 'new:expense|palestra',
+        },
+      ],
+    }))
+    expect((await db.importRules.get(rule.id))!.categoryId).toBe(result.categoriesCreated[0])
+    await undoImport(result)
+    expect(await listImportRules()).toEqual([rule])
+  })
 })
 
 describe('duplicateCandidates', () => {

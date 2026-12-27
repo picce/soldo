@@ -134,6 +134,7 @@ const importPresetSchema: z.ZodType<ImportPreset> = z.object({
     date: column,
     description: column,
     description2: column.optional(),
+    category: column.optional(),
     amount: z.discriminatedUnion('kind', [
       z.object({
         kind: z.literal('single'),

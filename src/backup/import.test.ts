@@ -70,7 +70,7 @@ describe('backup', () => {
   it('reads its own export and previews what it holds', async () => {
     await addSome()
     const backup = await createBackup()
-    expect(backup).toMatchObject({ app: 'soldo', format: 5, schemaVersion: 4 })
+    expect(backup).toMatchObject({ app: 'soldo', format: 6, schemaVersion: 4 })
     expect(backup.data.transactions).toHaveLength(3)
 
     const reading = await readBackup(asFile(backup))
@@ -193,7 +193,7 @@ describe('backup', () => {
     }))
     expect(reading.ok).toBe(true)
     if (reading.ok) {
-      expect(reading.backup.format).toBe(5)
+      expect(reading.backup.format).toBe(6)
       expect(reading.backup.data.budgets).toHaveLength(1)
     }
   })
@@ -222,22 +222,67 @@ describe('backup', () => {
     expect(reading.ok && reading.backup.data.importLinks).toEqual([])
   })
 
-  it('restores the links of Monefy', async () => {
-    await db.importLinks.add({
-      id: 'link',
+  it('restores the links of Monefy and of file imports with category presets', async () => {
+    await db.importLinks.bulkAdd([
+      {
+        id: 'link',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        deletedAt: null,
+        source: 'monefy',
+        kind: 'expense',
+        name: 'food',
+        targetId: 'groceries',
+      },
+      {
+        id: 'file-link',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        deletedAt: null,
+        source: 'file',
+        kind: 'expense',
+        name: 'supermercato',
+        targetId: 'groceries',
+      },
+    ])
+    await db.importPresets.add({
+      id: 'preset',
       createdAt: '2026-12-01T10:00:00.000Z',
       updatedAt: '2026-12-01T10:00:00.000Z',
       deletedAt: null,
-      source: 'monefy',
-      kind: 'expense',
-      name: 'food',
-      targetId: 'groceries',
+      signature: 'data|descrizione|categoria|importo',
+      mapping: {
+        date: 0,
+        description: 1,
+        category: 2,
+        amount: { kind: 'single', column: 3 },
+      },
+      dateFormat: 'dmy',
+      accountId: 'cash',
     })
     const reading = await readBackup(asFile(await createBackup()))
     await db.importLinks.clear()
+    await db.importPresets.clear()
     if (reading.ok)
       await restoreBackup(reading.backup)
-    expect((await db.importLinks.toArray()).map(link => link.name)).toEqual(['food'])
+    expect((await db.importLinks.toArray()).map(link => [link.source, link.name])).toEqual(
+      expect.arrayContaining([
+        ['monefy', 'food'],
+        ['file', 'supermercato'],
+      ]),
+    )
+    expect((await db.importPresets.get('preset'))?.mapping.category).toBe(2)
+  })
+
+  it('reads a file of format 5 as it is', async () => {
+    await addSome()
+    const reading = await readBackup(asFile({
+      ...await createBackup(),
+      format: 5,
+    }))
+    expect(reading.ok).toBe(true)
+    if (reading.ok)
+      expect(reading.backup.format).toBe(6)
   })
 
   describe('of format 1', () => {
@@ -273,7 +318,7 @@ describe('backup', () => {
       }))
       expect(reading.ok).toBe(true)
       if (reading.ok) {
-        expect(reading.backup.format).toBe(5)
+        expect(reading.backup.format).toBe(6)
         expect(reading.backup.data.paymentMethods.map(method => method.preset)).toEqual([
           'cash',
           'card',
@@ -323,7 +368,7 @@ describe('backup', () => {
 
   it('refuses a backup of a newer format', async () => {
     const backup = await createBackup()
-    expect(await readBackup(asFile({ ...backup, format: 6 }))).toEqual({ ok: false, error: 'newerFormat' })
+    expect(await readBackup(asFile({ ...backup, format: 7 }))).toEqual({ ok: false, error: 'newerFormat' })
   })
 
   it('refuses invalid records', async () => {

@@ -80,6 +80,89 @@ describe('import page', () => {
     const { wrapper, router } = await mountPage(ImportView, '/impostazioni/importa?passo=anteprima')
     await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBeUndefined())
     wrapper.unmount()
+
+    const categoriesStep = await mountPage(ImportView, '/impostazioni/importa?passo=categorie')
+    await vi.waitFor(() => expect(categoriesStep.router.currentRoute.value.query.passo).toBeUndefined())
+    categoriesStep.wrapper.unmount()
+  })
+
+  it('matches known categories, asks about unknown ones, respects saved rules and creates new categories', async () => {
+    const restaurants = (await db.categories.toArray()).find(category => category.preset === 'restaurants')!
+    await saveImportRule({ pattern: 'bar sport', kind: 'expense', categoryId: restaurants.id })
+
+    const csv = [
+      'Data;Descrizione;Categoria;Importo',
+      '02/03/2026;ESSELUNGA MILANO;Spesa;-45,90',
+      '03/03/2026;VIRGIN ACTIVE;Palestra;-50,00',
+      '04/03/2026;BAR SPORT;Svago;-1,50',
+      '05/03/2026;ACME SRL;Stipendio;1.850,00',
+    ].join('\n')
+
+    const { wrapper, router } = await mountPage(ImportView, '/impostazioni/importa')
+    await chooseFile(wrapper, csv, 'con-categorie.csv')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('conto'))
+    await vi.waitFor(() => expect(wrapper.findAll('.choice-list__row').length).toBeGreaterThan(0), { timeout: 5000 })
+
+    await wrapper.findAll('.choice-list__row')[0]!.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('colonne'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Categoria')
+
+    await wrapper.find('.import__action').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('categorie'))
+    await flushPromises()
+    // Bar Sport matched the saved rule (Ristoranti), so Svago is not asked; Palestra is new.
+    expect(wrapper.text()).toContain('Palestra')
+    expect(wrapper.text()).toContain('Nuova categoria «Palestra»')
+    expect(wrapper.text()).not.toContain('Svago')
+    expect(wrapper.text()).toContain('Verrà creata una nuova categoria.')
+
+    await wrapper.find('.import__action').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('anteprima'))
+    await flushPromises()
+    expect(wrapper.findAll('.import-row').map(row => row.text())).toEqual([
+      expect.stringMatching(/ACME SRL.*Stipendio/),
+      expect.stringMatching(/BAR SPORT.*Ristoranti/),
+      expect.stringMatching(/VIRGIN ACTIVE.*Palestra/),
+      expect.stringMatching(/ESSELUNGA MILANO.*Spesa/),
+    ])
+
+    await wrapper.find('.import__action').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('transactions'))
+    const created = (await db.categories.toArray()).find(category => category.name === 'Palestra')
+    expect(created).toBeDefined()
+    const transactions = await db.transactions.toArray()
+    expect(transactions).toHaveLength(4)
+    expect(transactions.find(tx => tx.note === 'VIRGIN ACTIVE')?.categoryId).toBe(created!.id)
+    expect(transactions.find(tx => tx.note === 'BAR SPORT')?.categoryId).toBe(restaurants.id)
+    wrapper.unmount()
+  })
+
+  it('skips the categories step when every file category already matches an existing category', async () => {
+    const csv = [
+      'Data;Descrizione;Categoria;Importo',
+      '02/03/2026;ESSELUNGA MILANO;Spesa;-45,90',
+      '05/03/2026;ACME SRL;Stipendio;1.850,00',
+    ].join('\n')
+
+    const { wrapper, router } = await mountPage(ImportView, '/impostazioni/importa')
+    await chooseFile(wrapper, csv, 'note.csv')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('conto'))
+    await vi.waitFor(() => expect(wrapper.findAll('.choice-list__row').length).toBeGreaterThan(0), { timeout: 5000 })
+
+    await wrapper.findAll('.choice-list__row')[0]!.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('colonne'))
+    await flushPromises()
+
+    await wrapper.find('.import__action').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.passo).toBe('anteprima'))
+    await flushPromises()
+    expect(wrapper.findAll('.import-row').map(row => row.text())).toEqual([
+      expect.stringMatching(/ACME SRL.*Stipendio/),
+      expect.stringMatching(/ESSELUNGA MILANO.*Spesa/),
+    ])
+    expect(wrapper.text()).toContain('Abbina le categorie')
+    wrapper.unmount()
   })
 })
 
