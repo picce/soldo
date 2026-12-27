@@ -19,7 +19,7 @@ import { normalizeText } from '@/domain/search'
 import { useIntlLocale } from '@/i18n/locale'
 
 /**
- * Deletes for good all the transactions of an account (docs/specs/eliminare-movimenti-conto.md): the
+ * Deletes for good all the transactions of an account (docs/specs/released/eliminare-movimenti-conto.md): the
  * only deletion with no «Annulla». So it is a page and not a notice: what goes, what changes
  * elsewhere, a backup within reach, and the name of the account to write before the button works.
  */

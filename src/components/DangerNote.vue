@@ -2,7 +2,7 @@
 import AppIcon from './AppIcon.vue'
 
 /**
- * Says that what follows cannot be undone (docs/specs/eliminare-movimenti-conto.md). The danger is in
+ * Says that what follows cannot be undone (docs/specs/released/eliminare-movimenti-conto.md). The danger is in
  * the icon and in the words, not only in the color.
  */
 defineProps<{

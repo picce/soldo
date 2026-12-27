@@ -261,7 +261,7 @@ export interface BalanceChange {
   afterCents: number
 }
 
-/** What `purgeAccountTransactions` would remove and change (docs/specs/eliminare-movimenti-conto.md). */
+/** What `purgeAccountTransactions` would remove and change (docs/specs/released/eliminare-movimenti-conto.md). */
 export interface AccountPurgeSummary {
   total: number
   expenses: number
