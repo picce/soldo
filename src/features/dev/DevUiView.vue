@@ -19,6 +19,7 @@ import CategoryGrid from '@/components/CategoryGrid.vue'
 import CheckRow from '@/components/CheckRow.vue'
 import ChoiceList from '@/components/ChoiceList.vue'
 import ColorPicker from '@/components/ColorPicker.vue'
+import DangerNote from '@/components/DangerNote.vue'
 import FilterChip from '@/components/FilterChip.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconPicker from '@/components/IconPicker.vue'
@@ -370,6 +371,7 @@ function toast() {
         <VvButton :label="t('editor.duplicate')" modifiers="secondary" />
         <VvButton :label="t('editor.save')" modifiers="primary" />
         <VvButton :label="t('dateSheet.confirm')" modifiers="primary" disabled />
+        <VvButton :label="t('backup.restore')" modifiers="danger" />
       </p>
 
       <h3 class="dev-ui__name type-note">
@@ -380,6 +382,13 @@ function toast() {
         <IconButton icon="x" :label="t('common.close')" />
         <IconButton icon="trash" tone="danger" :label="t('editor.delete')" />
       </p>
+
+      <h3 class="dev-ui__name type-note">
+        DangerNote
+      </h3>
+      <DangerNote :title="t('accountPurge.warningTitle')">
+        {{ t('accountPurge.warning', { name: t('presets.accounts.cash') }) }}
+      </DangerNote>
 
       <h3 class="dev-ui__name type-note">
         TextField

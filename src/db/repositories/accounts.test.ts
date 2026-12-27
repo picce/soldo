@@ -6,6 +6,7 @@ import { setClock } from '../records'
 import { seedDefaults } from '../seed'
 import {
   AccountInUseError,
+  accountPurgeSummary,
   archiveAccount,
   countAccountTransactions,
   createAccount,
@@ -14,13 +15,16 @@ import {
   getDefaultAccount,
   LastAccountError,
   listAccounts,
+  purgeAccountTransactions,
+  PurgeChangedError,
   reorderAccounts,
   restoreAccount,
   unarchiveAccount,
   updateAccount,
 } from './accounts'
 import { listPaymentMethods, updatePaymentMethod } from './payment-methods'
-import { addTransaction, deleteTransaction } from './transactions'
+import { createRecurrence, listRecurrences } from './recurrences'
+import { addTransaction, deleteTransaction, getTransaction, listTransactions, updateTransaction } from './transactions'
 
 let tick = 0
 
@@ -161,5 +165,126 @@ describe('accounts', () => {
     it('refuses the last active account', async () => {
       await expect(deleteAccount((await getDefaultAccount())!.id)).rejects.toThrow(LastAccountError)
     })
+  })
+})
+
+describe('purge of the transactions of an account', () => {
+  const TODAY = '2026-11-06'
+
+  async function setUp() {
+    const cash = (await getDefaultAccount())!
+    const bank = await createAccount(BANK)
+    const savings = await createAccount({ ...BANK, name: 'Risparmi', initialBalanceCents: 0 })
+    const add = (kind: 'expense' | 'income', accountId: string, amountCents: number, date: string) => addTransaction({
+      kind,
+      amountCents,
+      date,
+      accountId,
+      categoryId: 'any',
+      note: '',
+    })
+    const move = (accountId: string, toAccountId: string, amountCents: number) => addTransaction({
+      kind: 'transfer',
+      amountCents,
+      date: '2026-11-03',
+      accountId,
+      toAccountId,
+      categoryId: null,
+      note: '',
+    })
+    await add('expense', bank.id, 1000, '2026-10-02')
+    await add('income', bank.id, 5000, '2026-11-01')
+    await add('expense', bank.id, 700, '2026-12-24')
+    await move(bank.id, cash.id, 2000)
+    await move(cash.id, bank.id, 300)
+    const trashed = await add('expense', bank.id, 1, '2026-11-02')
+    await deleteTransaction(trashed.id)
+    const kept = [
+      await add('expense', cash.id, 400, '2026-11-02'),
+      await move(cash.id, savings.id, 100),
+    ]
+    return { cash, bank, savings, trashed, kept }
+  }
+
+  it('sums up what goes and what changes on the other accounts', async () => {
+    const { cash, bank } = await setUp()
+    const summary = (await accountPurgeSummary(bank.id, TODAY))!
+    expect(summary).toMatchObject({
+      total: 5,
+      expenses: 2,
+      income: 1,
+      transfers: 2,
+      future: 1,
+      firstDate: '2026-10-02',
+      lastDate: '2026-12-24',
+      balance: { beforeCents: 122300, afterCents: 120000 },
+      activeRecurrences: 0,
+    })
+    // Savings has no transfer with the bank: nothing to say about it.
+    expect(summary.others.map(({ account, ...change }) => [account.id, change])).toEqual([
+      [
+        cash.id,
+        { beforeCents: 1200, afterCents: -500, transfers: 2 },
+      ],
+    ])
+  })
+
+  it('has nothing to sum up without transactions, or without the account', async () => {
+    const bank = await createAccount(BANK)
+    expect(await accountPurgeSummary(bank.id, TODAY)).toBeUndefined()
+    expect(await accountPurgeSummary('nope', TODAY)).toBeUndefined()
+  })
+
+  it('removes the rows for good, the deleted ones too, and nothing of the other accounts', async () => {
+    const { bank, trashed, kept } = await setUp()
+    const { snapshot } = (await accountPurgeSummary(bank.id, TODAY))!
+    expect(await purgeAccountTransactions(bank.id, snapshot)).toBe(5)
+    expect(await db.transactions.get(trashed.id)).toBeUndefined()
+    expect((await db.transactions.toArray()).map(row => row.id).sort()).toEqual(kept.map(row => row.id).sort())
+    expect(await getAccount(bank.id)).toEqual(bank)
+  })
+
+  it('removes nothing when a transaction was added or changed after the summary', async () => {
+    const { bank, kept } = await setUp()
+    const before = (await accountPurgeSummary(bank.id, TODAY))!
+    const added = await addTransaction({
+      kind: 'expense',
+      amountCents: 1,
+      date: TODAY,
+      accountId: bank.id,
+      categoryId: 'any',
+      note: '',
+    })
+    await expect(purgeAccountTransactions(bank.id, before.snapshot)).rejects.toThrow(PurgeChangedError)
+
+    const between = (await accountPurgeSummary(bank.id, TODAY))!
+    await updateTransaction(added.id, { amountCents: 2 })
+    await expect(purgeAccountTransactions(bank.id, between.snapshot)).rejects.toThrow(PurgeChangedError)
+    expect((await getTransaction(added.id))?.amountCents).toBe(2)
+    expect(await listTransactions()).toHaveLength(6 + kept.length)
+  })
+
+  it('counts the series still active on the account, and keeps them', async () => {
+    const { cash, bank } = await setUp()
+    const series = (accountId: string, endDate?: string) => createRecurrence({
+      template: {
+        kind: 'income',
+        amountCents: 100,
+        accountId,
+        categoryId: 'any',
+        note: '',
+      },
+      freq: 'monthly',
+      interval: 1,
+      startDate: '2026-09-01',
+      endDate,
+    })
+    await series(bank.id)
+    await series(bank.id, '2026-10-01')
+    await series(cash.id)
+    const summary = (await accountPurgeSummary(bank.id, TODAY))!
+    expect(summary.activeRecurrences).toBe(1)
+    await purgeAccountTransactions(bank.id, summary.snapshot)
+    expect(await listRecurrences()).toHaveLength(3)
   })
 })

@@ -16,7 +16,10 @@ export interface BaseRecord {
   /** ISO 8601 timestamps. */
   createdAt: string
   updatedAt: string
-  /** Soft delete: the row stays, so a future sync between devices can merge deletions. */
+  /**
+   * Soft delete: the row stays, so a future sync between devices can merge deletions. Two things
+   * remove the rows for good: undoing an import and `purgeAccountTransactions`.
+   */
   deletedAt: string | null
 }
 
