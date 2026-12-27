@@ -120,3 +120,55 @@ test('a statement shared from another app opens the import with the file chosen'
   await expect(page.getByRole('heading', { name: 'In quale conto vanno?' })).toBeVisible()
   await expect(page.getByText(/marzo\.csv/)).toBeVisible()
 })
+
+test('a statement with a category column maps existing ones, creates new ones and undoes them', async ({ page }) => {
+  const categorized = [
+    'Data;Descrizione;Categoria;Importo',
+    '02/03/2026;ESSELUNGA MILANO;Supermercato;-45,90',
+    '04/03/2026;VIRGIN ACTIVE;Palestra;-50,00',
+    '05/03/2026;ACME SRL;Stipendio;1.850,00',
+  ].join('\r\n')
+
+  await openImport(page)
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'categorie.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(categorized, 'utf8'),
+  })
+  await expect(page.getByRole('heading', { name: 'In quale conto vanno?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Contanti' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Che cosa c\'è nelle colonne' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Categoria\s+Categoria/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Continua' }).click()
+
+  // Unknown categories prompt the «Abbina le categorie» step.
+  await expect(page.getByRole('heading', { name: 'Abbina le categorie' })).toBeVisible()
+  await expect(page.getByText('Verranno create 2 nuove categorie.')).toBeVisible()
+
+  // Map «Supermercato» to existing «Spesa», leave «Palestra» as new.
+  await pageSettled(page)
+  await page.getByRole('button', { name: /Supermercato/ }).click()
+  const sheet = page.getByRole('dialog', { name: /Supermercato/ })
+  await sheet.getByRole('button', { name: 'Spesa' }).click()
+  await expect(page.getByText('Verrà creata una nuova categoria.')).toBeVisible()
+  await page.getByRole('button', { name: 'Continua' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Anteprima' })).toBeVisible()
+  const list = page.getByRole('region', { name: 'Movimenti del file' })
+  await expect(list.getByRole('button', { name: /ESSELUNGA MILANO.*Spesa/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: /VIRGIN ACTIVE.*Palestra/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: /ACME SRL.*Stipendio/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Importa 3 movimenti' }).click()
+  await expect(page).toHaveURL(/\/movimenti$/)
+  await expect(page.getByRole('link', { name: /VIRGIN ACTIVE/ })).toBeVisible()
+
+  // «Annulla» removes both movements and the newly created category.
+  await page.getByRole('status').getByRole('button', { name: 'Annulla' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Import annullato' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /VIRGIN ACTIVE/ })).toHaveCount(0)
+
+  await page.goto('/impostazioni/categorie')
+  await expect(page.getByText('Palestra')).toHaveCount(0)
+})

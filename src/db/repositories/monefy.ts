@@ -51,11 +51,11 @@ export interface MonefyImportResult {
   linksBefore: ImportLink[]
 }
 
-/** The links of Monefy still in place. */
-export async function listImportLinks(): Promise<ImportLink[]> {
+/** The saved import links still in place for `source` (Monefy by default). */
+export async function listImportLinks(source: ImportLink['source'] = 'monefy'): Promise<ImportLink[]> {
   return db.importLinks
     .where('source')
-    .equals('monefy')
+    .equals(source)
     .filter(link => link.deletedAt === null)
     .toArray()
 }

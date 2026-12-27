@@ -37,6 +37,19 @@ describe('oFX', () => {
       },
     ])
   })
+
+  it('reads CATEGORY when present', () => {
+    const text = '<OFX><STMTTRN><DTPOSTED>20260310<TRNAMT>-12.99<NAME>NETFLIX<CATEGORY>Abbonamenti</STMTTRN></OFX>'
+    expect(readOfx(text)).toEqual([
+      {
+        line: 1,
+        date: '2026-03-10',
+        amountCents: -1299,
+        description: 'NETFLIX',
+        category: 'Abbonamenti',
+      },
+    ])
+  })
 })
 
 describe('qIF', () => {
@@ -61,6 +74,37 @@ describe('qIF', () => {
         date: '2026-03-13',
         amountCents: -120,
         description: 'Bar Sport',
+      },
+    ])
+  })
+
+  it('reads L categories, strips /Class and ignores [Account] transfers', () => {
+    const text = [
+      '!Type:Bank',
+      'D02/03/2026',
+      'T-45,90',
+      'PEsselunga',
+      'LSpesa/Casa',
+      '^',
+      'D03/03/2026',
+      'T-100,00',
+      'PGiroconto',
+      'L[Conto Risparmio]',
+      '^',
+    ].join('\n')
+    expect(readQif(text)).toEqual([
+      {
+        line: 1,
+        date: '2026-03-02',
+        amountCents: -4590,
+        description: 'Esselunga',
+        category: 'Spesa',
+      },
+      {
+        line: 2,
+        date: '2026-03-03',
+        amountCents: -10000,
+        description: 'Giroconto',
       },
     ])
   })

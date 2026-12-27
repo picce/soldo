@@ -191,6 +191,7 @@ export interface ImportColumnMapping {
   date: number
   description: number
   description2?: number
+  category?: number
   amount:
     | { kind: 'single', column: number }
     | { kind: 'split', debit: number, credit: number }
@@ -205,7 +206,7 @@ export interface ImportPreset extends BaseRecord {
   accountId: string
 }
 
-export const IMPORT_LINK_SOURCES = ['monefy'] as const
+export const IMPORT_LINK_SOURCES = ['monefy', 'file'] as const
 export const IMPORT_LINK_KINDS = ['account', 'expense', 'income'] as const
 
 /**

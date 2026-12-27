@@ -32,11 +32,15 @@ export function readOfx(text: string): ImportedRow[] {
     const description = memo && !name.toLowerCase().includes(memo.toLowerCase())
       ? `${name} ${memo}`
       : name || memo
+    const category = oneLine(field(block, 'CATEGORY'))
     rows.push({
       line: index + 1,
       date,
       amountCents,
       description: oneLine(description),
+      ...(category
+        ? { category }
+        : {}),
     })
   })
   return rows

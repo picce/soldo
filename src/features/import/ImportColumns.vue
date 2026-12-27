@@ -25,10 +25,11 @@ const props = defineProps<{
 
 const mapping = defineModel<GuessedMapping>({ required: true })
 
-type Field = 'date' | 'description' | 'description2' | 'amount' | 'debit' | 'credit'
+type Field = 'date' | 'description' | 'description2' | 'category' | 'amount' | 'debit' | 'credit'
 
 const { t } = useI18n()
 
+const isOptional = (field: Field) => field === 'description2' || field === 'category'
 const columnName = (column: number) => props.layout.names[column] ?? t('import.columns.column', { n: column + 1 })
 
 function columnOf(field: Field): number | undefined {
@@ -40,6 +41,8 @@ function columnOf(field: Field): number | undefined {
       return value.description
     case 'description2':
       return value.description2
+    case 'category':
+      return value.category
     case 'amount':
       return value.amount?.kind === 'single'
         ? value.amount.column
@@ -103,12 +106,14 @@ const fields = computed<Field[]>(() => amountKind.value === 'single'
       'date',
       'description',
       'description2',
+      'category',
       'amount',
     ]
   : [
       'date',
       'description',
       'description2',
+      'category',
       'debit',
       'credit',
     ])
@@ -116,7 +121,7 @@ const labelOf = (field: Field) => t(`import.columns.${field}`)
 
 function setColumn(field: Field, column: number | undefined) {
   const value = { ...mapping.value }
-  if (field === 'date' || field === 'description' || field === 'description2') {
+  if (field === 'date' || field === 'description' || field === 'description2' || field === 'category') {
     if (column === undefined)
       delete value[field]
     else
@@ -149,7 +154,7 @@ const choices = computed<Choice[]>(() => {
     icon: 'file-csv',
     detail: sampleOf(props.table, props.layout, column),
   }))
-  return picking.value === 'description2'
+  return picking.value && isOptional(picking.value)
     ? [
         {
           id: 'none',
@@ -165,7 +170,7 @@ const selected = computed(() => {
     return null
   const column = columnOf(picking.value)
   return column === undefined
-    ? (picking.value === 'description2'
+    ? (isOptional(picking.value)
         ? 'none'
         : null)
     : String(column)
@@ -197,7 +202,7 @@ function choose(id: string) {
             <span class="type-small import-columns__field">{{ labelOf(field) }}</span>
             <span class="type-body import-columns__name">
               {{ columnOf(field) === undefined
-                ? (field === 'description2' ? t('import.columns.none') : t('import.columns.missing'))
+                ? (isOptional(field) ? t('import.columns.none') : t('import.columns.missing'))
                 : columnName(columnOf(field)!) }}
             </span>
             <span v-if="columnOf(field) !== undefined" class="type-small import-columns__sample">

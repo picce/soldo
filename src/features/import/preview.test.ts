@@ -1,5 +1,12 @@
-import type { Transaction } from '@/db/schema'
+import type { Category, ImportLink, Transaction } from '@/db/schema'
 import { describe, expect, it } from 'vitest'
+import {
+  categoryDraftsOf,
+  categoryKey,
+  categoryNamesOf,
+  hasNewCategory,
+  suggestFileCategoryChoices,
+} from './category-links'
 import { buildPreview, countPreview, recategorize, toPlan, withRule } from './preview'
 
 const rows = [
@@ -128,5 +135,208 @@ describe('toPlan', () => {
       ? { ...row, merge: false }
       : row)
     expect(toPlan('bank', unmerged, []).add.map(row => row.externalId)).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('categories from the file', () => {
+  const existingCategories: Category[] = [
+    {
+      id: 'groceries',
+      kind: 'expense',
+      preset: 'groceries',
+      icon: 'shopping-cart',
+      color: 1,
+      order: 0,
+      archived: false,
+      createdAt: '',
+      updatedAt: '',
+      deletedAt: null,
+    },
+    {
+      id: 'salary',
+      kind: 'income',
+      preset: 'salary',
+      icon: 'hand-coins',
+      color: 7,
+      order: 0,
+      archived: false,
+      createdAt: '',
+      updatedAt: '',
+      deletedAt: null,
+    },
+  ]
+
+  it('matches saved links and preset names in Italian and English, and flags unknown ones as new', () => {
+    const fileRows = [
+      {
+        line: 1,
+        date: '2026-03-02',
+        amountCents: -4590,
+        description: 'Esselunga',
+        category: 'Supermercato',
+      },
+      {
+        line: 2,
+        date: '2026-03-03',
+        amountCents: -1200,
+        description: 'Virgin Active',
+        category: 'Palestra',
+      },
+      {
+        line: 3,
+        date: '2026-03-04',
+        amountCents: -2500,
+        description: 'Coop',
+        category: 'Groceries',
+      },
+      {
+        line: 4,
+        date: '2026-03-05',
+        amountCents: 185000,
+        description: 'Acme',
+        category: 'Stipendio',
+      },
+    ]
+    const names = categoryNamesOf(fileRows)
+    const links: ImportLink[] = [
+      {
+        id: 'l1',
+        source: 'file',
+        kind: 'expense',
+        name: 'supermercato',
+        targetId: 'groceries',
+        createdAt: '',
+        updatedAt: '',
+        deletedAt: null,
+      },
+    ]
+    const choices = suggestFileCategoryChoices(names, { links, categories: existingCategories })
+    expect(choices).toEqual({
+      expense: {
+        supermercato: { kind: 'category', categoryId: 'groceries' },
+        groceries: { kind: 'category', categoryId: 'groceries' },
+        palestra: { kind: 'new' },
+      },
+      income: {
+        stipendio: { kind: 'category', categoryId: 'salary' },
+      },
+    })
+    expect(hasNewCategory(names, choices)).toBe(true)
+
+    const drafts = categoryDraftsOf(names, choices, existingCategories)
+    expect(drafts.categories).toHaveLength(1)
+    expect(drafts.categories[0]).toMatchObject({
+      id: 'new:expense|palestra',
+      kind: 'expense',
+      name: 'Palestra',
+      icon: 'barbell',
+    })
+  })
+
+  it('gives priority to saved rules over the file category and keeps file categories on recategorize', () => {
+    const fileRows = [
+      {
+        line: 1,
+        date: '2026-03-02',
+        amountCents: -4590,
+        description: 'ESSELUNGA',
+        category: 'Altro negozio',
+      },
+      {
+        line: 2,
+        date: '2026-03-03',
+        amountCents: -5000,
+        description: 'VIRGIN ACTIVE',
+        category: 'Palestra',
+      },
+      {
+        line: 3,
+        date: '2026-03-04',
+        amountCents: -120,
+        description: 'BAR SPORT',
+      },
+    ]
+    const fileCategories = new Map<string, string>([
+      [
+        categoryKey('expense', 'Altro negozio'),
+        'new:expense|altro negozio',
+      ],
+      [
+        categoryKey('expense', 'Palestra'),
+        'new:expense|palestra',
+      ],
+    ])
+    const rules = [
+      { pattern: 'esselunga', kind: 'expense' as const, categoryId: 'groceries' },
+    ]
+    const result = buildPreview({
+      rows: fileRows,
+      ids: ['a', 'b', 'c'],
+      imported: new Set(),
+      duplicates: new Map(),
+      rules,
+      fallbacks,
+      fileCategories,
+    })
+    expect(result.rows.map(row => [row.key, row.categoryId])).toEqual([
+      ['c', 'other'],
+      ['b', 'new:expense|palestra'],
+      ['a', 'groceries'],
+    ])
+
+    const updated = recategorize(
+      result.rows,
+      [
+        { pattern: 'bar sport', kind: 'expense', categoryId: 'restaurants' },
+        ...rules,
+      ],
+      fallbacks,
+      fileCategories,
+    )
+    expect(updated.map(row => [row.key, row.categoryId])).toEqual([
+      ['c', 'restaurants'],
+      ['b', 'new:expense|palestra'],
+      ['a', 'groceries'],
+    ])
+  })
+
+  it('creates only draft categories actually used by included rows or rules', () => {
+    const fileRows = [
+      {
+        line: 1,
+        date: '2026-03-02',
+        amountCents: -5000,
+        description: 'VIRGIN',
+        category: 'Palestra',
+      },
+      {
+        line: 2,
+        date: '2026-03-03',
+        amountCents: -999,
+        description: 'NETFLIX',
+        category: 'Streaming',
+      },
+    ]
+    const names = categoryNamesOf(fileRows)
+    const choices = suggestFileCategoryChoices(names, { links: [], categories: existingCategories })
+    const drafts = categoryDraftsOf(names, choices, existingCategories)
+    const built = buildPreview({
+      rows: fileRows,
+      ids: ['a', 'b'],
+      imported: new Set(),
+      duplicates: new Map(),
+      rules: [],
+      fallbacks,
+      fileCategories: drafts.categoryFor,
+    })
+    // Exclude Netflix: Streaming must neither be created nor linked.
+    const edited = built.rows.map(row => row.key === 'b'
+      ? { ...row, include: false }
+      : row)
+    const builtPlan = toPlan('bank', edited, [], undefined, drafts)
+    expect(builtPlan.categories?.map(category => category.name)).toEqual(['Palestra'])
+    expect(builtPlan.links).toEqual([
+      { kind: 'expense', name: 'palestra', targetId: 'new:expense|palestra' },
+    ])
   })
 })

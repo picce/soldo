@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Account, Category, CategoryPreset, PaletteColor, PaymentMethod, Transaction } from '@/db/schema'
 import type { Period } from '@/domain/periods'
+import type { CategoryChoices, CategoryNames } from '@/features/import/category-links'
 import type { MonefyChoices, MonefyNames } from '@/features/import/monefy-links'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -36,6 +37,8 @@ import AccountSelector from '@/features/accounts/AccountSelector.vue'
 import AccountSheet from '@/features/accounts/AccountSheet.vue'
 import BudgetFlag from '@/features/budgets/BudgetFlag.vue'
 import { CATEGORY_ICONS, iconNameKey } from '@/features/categories/icons'
+import { categoryDraftsOf, suggestFileCategoryChoices } from '@/features/import/category-links'
+import ImportCategories from '@/features/import/ImportCategories.vue'
 import ImportRow from '@/features/import/ImportRow.vue'
 import { draftsOf, suggestChoices } from '@/features/import/monefy-links'
 import MonefyLinks from '@/features/import/MonefyLinks.vue'
@@ -268,6 +271,17 @@ const monefyContext = {
 }
 const monefyChoices = ref<MonefyChoices>(suggestChoices(monefyNames, monefyContext))
 const monefyDrafts = computed(() => draftsOf(monefyNames, monefyChoices.value, monefyContext))
+const fileCategoryNames: CategoryNames = {
+  expense: [
+    { key: 'spesa', name: 'Spesa', count: 14 },
+    { key: 'palestra', name: 'Palestra', count: 3 },
+  ],
+  income: [
+    { key: 'stipendio', name: 'Stipendio', count: 2 },
+  ],
+}
+const fileCategoryChoices = ref<CategoryChoices>(suggestFileCategoryChoices(fileCategoryNames, { links: [], categories }))
+const fileCategoryDrafts = computed(() => categoryDraftsOf(fileCategoryNames, fileCategoryChoices.value, categories))
 const devMonefyRow = {
   ...devImportRow,
   key: 'mfy1:a',
@@ -563,6 +577,11 @@ function toast() {
         MonefyLinks (the step «Abbina» of the import from Monefy)
       </h3>
       <MonefyLinks v-model="monefyChoices" :names="monefyNames" :context="monefyContext" :drafts="monefyDrafts" />
+
+      <h3 class="dev-ui__name type-note">
+        ImportCategories (the step «Abbina le categorie» of the statement import)
+      </h3>
+      <ImportCategories v-model="fileCategoryChoices" :names="fileCategoryNames" :categories="categories" :drafts="fileCategoryDrafts" />
 
       <h3 class="dev-ui__name type-note">
         QuickAddButton (fixed above the navigation: here in a box)

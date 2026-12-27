@@ -119,3 +119,95 @@ describe('a sheet without column names', () => {
     ])).toBeNull()
   })
 })
+
+describe('a statement with a category column', () => {
+  it('detects Categoria and reads it without stealing description', () => {
+    const table: Cell[][] = [
+      [
+        'Data',
+        'Descrizione',
+        'Categoria',
+        'Importo',
+      ],
+      [
+        '02/03/2026',
+        'Esselunga Milano',
+        'Spesa',
+        '-45,90',
+      ],
+      ['05/03/2026', 'Bar Sport', '', '-1,50'],
+      [
+        '10/03/2026',
+        'Acme Srl',
+        'Stipendio',
+        '1.850,00',
+      ],
+    ]
+    const layout = findLayout(table)!
+    const mapping = guessMapping(table, layout)
+    expect(mapping).toEqual({
+      date: 0,
+      description: 1,
+      category: 2,
+      amount: { kind: 'single', column: 3 },
+    })
+    if (!isComplete(mapping))
+      throw new Error('incomplete')
+    expect(rowsOf(table, layout, mapping, 'dmy')).toEqual([
+      {
+        line: 2,
+        date: '2026-03-02',
+        amountCents: -4590,
+        description: 'Esselunga Milano',
+        category: 'Spesa',
+      },
+      {
+        line: 3,
+        date: '2026-03-05',
+        amountCents: -150,
+        description: 'Bar Sport',
+      },
+      {
+        line: 4,
+        date: '2026-03-10',
+        amountCents: 185000,
+        description: 'Acme Srl',
+        category: 'Stipendio',
+      },
+    ])
+  })
+
+  it('prefers exact Categoria over Sottocategoria and works with Soldo CSV headers', () => {
+    const table: Cell[][] = [
+      [
+        'Data',
+        'Tipo',
+        'Importo',
+        'Categoria',
+        'Sottocategoria',
+        'Nota',
+      ],
+      [
+        '2026-03-02',
+        'Uscita',
+        '-45,90',
+        'Spesa',
+        'Supermercato',
+        'Esselunga',
+      ],
+      [
+        '2026-03-05',
+        'Entrata',
+        '1850,00',
+        'Stipendio',
+        '',
+        'Acme',
+      ],
+    ]
+    const layout = findLayout(table)!
+    const mapping = guessMapping(table, layout)
+    expect(mapping.category).toBe(3)
+    expect(mapping.description).not.toBe(3)
+    expect(mapping.description2).not.toBe(3)
+  })
+})
