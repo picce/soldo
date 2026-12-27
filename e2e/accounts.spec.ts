@@ -174,6 +174,47 @@ test('an archived account stays readable in the transactions', async ({ page }) 
   await expect(page.getByRole('dialog').getByText('Banca')).toHaveCount(0)
 })
 
+test('all the transactions of an account go for good, after its name is written', async ({ page }) => {
+  await createAccount(page, 'Banca', '1.000,00')
+  await linkPayment(page, 'Carta', 'Banca')
+  await addExpense(page, ['2', '5'], 'Spesa', 'Carta')
+  await addExpense(page, ['7'], 'Casa', 'Contanti')
+  await addTransfer(page, ['1', '0'])
+
+  await page.goto('/impostazioni/conti')
+  await accountRow(page, 'Banca').click()
+  await page.getByRole('button', { name: 'Elimina tutti i movimenti' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Elimina tutti i movimenti' })).toBeVisible()
+  const changes = page.getByRole('region', { name: 'Cosa cambia' })
+  await expect(changes).toContainText(/Da 985,00\s€ a 1\.000,00\s€/)
+  await expect(changes).toContainText(/Da −17,00\s€ a −7,00\s€/)
+
+  // Second thoughts lose nothing.
+  await page.getByRole('button', { name: 'Tieni i movimenti' }).click()
+  await expect(page.getByText('Usato in 2 movimenti')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Elimina tutti i movimenti' }).click()
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Esporta backup' }).click()
+  await downloading
+  await expect(page.getByText('Copia salvata.')).toBeVisible()
+  const confirm = page.getByRole('button', { name: 'Elimina 2 movimenti' })
+  await expect(confirm).toBeDisabled()
+  await page.getByRole('textbox', { name: 'Per confermare scrivi Banca' }).fill('banca')
+  await confirm.click()
+  const notice = page.getByRole('status').filter({ hasText: 'Eliminati 2 movimenti di Banca' })
+  await expect(notice).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Annulla' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Elimina conto' })).toBeVisible()
+
+  await page.goto('/impostazioni/conti')
+  await expect(accountRow(page, 'Banca')).toContainText('1.000,00')
+  await expect(accountRow(page, 'Contanti')).toContainText('−7,00')
+  await page.goto('/movimenti')
+  await expect(page.getByRole('link', { name: /Casa/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Spesa|Trasferimento/ })).toHaveCount(0)
+})
+
 test('the last account cannot be archived', async ({ page }) => {
   await page.goto('/impostazioni/conti')
   await accountRow(page, 'Contanti').click()

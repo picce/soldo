@@ -129,6 +129,13 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/impostazioni/conti/:id/elimina-movimenti',
+    name: 'account-purge',
+    component: () => import('@/features/accounts/AccountPurgeView.vue'),
+    props: true,
+    meta: { titleKey: 'accountPurge.title', fullscreen: true, depth: 3 },
+  },
+  {
     path: '/impostazioni/pagamenti',
     name: 'payment-methods',
     component: () => import('@/features/payments/PaymentMethodsView.vue'),

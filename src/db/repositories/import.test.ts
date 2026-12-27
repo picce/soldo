@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../database'
 import { setClock } from '../records'
 import { seedDefaults } from '../seed'
+import { accountPurgeSummary, purgeAccountTransactions } from './accounts'
 import {
   commitImport,
   deleteImportRule,
@@ -193,6 +194,24 @@ describe('commitImport', () => {
     const result = await commitImport(plan())
     await db.transactions.update(result.added[0]!, { deletedAt: '2026-11-05T12:00:00.000Z' })
     expect(await importedExternalIds(['imp1:a'])).toEqual(new Set(['imp1:a']))
+  })
+
+  it('takes the same file again after the purge of the account', async () => {
+    const result = await commitImport(plan())
+    // Deleted by hand, the rows would still count as imported.
+    await db.transactions.update(result.added[0]!, { deletedAt: '2026-11-05T12:00:00.000Z' })
+    await addTransaction({
+      kind: 'expense',
+      amountCents: 100,
+      date: '2026-03-04',
+      accountId,
+      categoryId: categories.other!,
+      note: '',
+    })
+    const summary = (await accountPurgeSummary(accountId, '2026-11-05'))!
+    await purgeAccountTransactions(accountId, summary.snapshot)
+    expect(await importedExternalIds(['imp1:a'])).toEqual(new Set())
+    expect((await commitImport(plan())).added).toHaveLength(result.added.length)
   })
 
   it('creates new categories, resolves draft ids on rows, rules and links, and undoes all of them', async () => {

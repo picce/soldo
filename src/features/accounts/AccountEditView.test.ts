@@ -102,6 +102,7 @@ describe('accountEditView', () => {
     const unused = await mountEditor(bank.id)
     expect(button(unused.wrapper, 'Elimina conto')).toBeDefined()
     expect(button(unused.wrapper, 'Vedi movimenti')).toBeUndefined()
+    expect(button(unused.wrapper, 'Elimina tutti i movimenti')).toBeUndefined()
     unused.wrapper.unmount()
 
     await addTransaction({
@@ -131,6 +132,22 @@ describe('accountEditView', () => {
     await runToastAction()
     await vi.waitFor(async () => expect((await getAccount(bank.id))?.archived).toBe(false))
     expect((await listPaymentMethods()).find(item => item.id === method!.id)?.accountId).toBe(bank.id)
+  })
+
+  it('only opens the page that deletes the transactions, on the last account too', async () => {
+    const cash = (await getDefaultAccount())!
+    await addTransaction({
+      kind: 'expense',
+      amountCents: 100,
+      date: '2026-11-06',
+      accountId: cash.id,
+      categoryId: 'groceries',
+      note: '',
+    })
+    const { wrapper, router } = await mountEditor(cash.id)
+    await button(wrapper, 'Elimina tutti i movimenti')!.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('account-purge'))
+    expect(await db.transactions.count()).toBe(1)
   })
 
   it('opens Movimenti on the account', async () => {

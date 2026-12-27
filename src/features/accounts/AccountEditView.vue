@@ -277,6 +277,13 @@ function remove() {
   })
 }
 
+function openPurge() {
+  void router.push({
+    name: 'account-purge',
+    params: { id: props.id },
+  })
+}
+
 /** Movimenti on this account, archived too. */
 function showTransactions() {
   if (!account.value)
@@ -357,6 +364,13 @@ function showTransactions() {
       <button v-if="usage > 0" type="button" class="account-edit__link" @click="showTransactions">
         <AppIcon name="receipt" />
         <span class="type-body">{{ t('accountEdit.movements') }}</span>
+        <AppIcon name="caret-right" class="account-edit__link-caret" />
+      </button>
+
+      <!-- It deletes nothing by itself: the page it opens explains and asks. -->
+      <button v-if="usage > 0" type="button" class="account-edit__link account-edit__link--danger" @click="openPurge">
+        <AppIcon name="trash" />
+        <span class="type-body">{{ t('accountPurge.title') }}</span>
         <AppIcon name="caret-right" class="account-edit__link-caret" />
       </button>
     </template>
@@ -493,6 +507,12 @@ function showTransactions() {
   .account-edit__link {
     transition: none;
   }
+}
+
+/* Away from the harmless row above. */
+.account-edit__link--danger {
+  margin-top: 1.5rem;
+  color: var(--color-danger);
 }
 
 .account-edit__link .type-body {

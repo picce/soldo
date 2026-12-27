@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../database'
 import { setClock } from '../records'
 import { seedDefaults } from '../seed'
-import { AccountInUseError, createAccount, deleteAccount, getDefaultAccount } from './accounts'
+import { AccountInUseError, accountPurgeSummary, createAccount, deleteAccount, getDefaultAccount, purgeAccountTransactions } from './accounts'
 import { CategoryInUseError, deleteCategory, listCategories } from './categories'
 import { deletePaymentMethod, listPaymentMethods, PaymentMethodInUseError } from './payment-methods'
 import {
@@ -245,5 +245,22 @@ describe('what a series uses', () => {
     await expect(deleteAccount(savings.id)).rejects.toThrow(AccountInUseError)
     await expect(deleteCategory(input.template.categoryId!)).rejects.toThrow(CategoryInUseError)
     await expect(deletePaymentMethod(other!.id)).rejects.toThrow(PaymentMethodInUseError)
+  })
+})
+
+describe('after the purge of its account', () => {
+  it('does not bring the past transactions back, and adds the next one', async () => {
+    const series = await createRecurrence(await rent())
+    await generateDueOccurrences('2026-11-07')
+    expect(await dates()).toEqual(['2026-09-01', '2026-10-01', '2026-11-01'])
+
+    const { accountId } = series.template
+    const summary = (await accountPurgeSummary(accountId, '2026-11-07'))!
+    await purgeAccountTransactions(accountId, summary.snapshot)
+    expect(await generateDueOccurrences('2026-11-07')).toEqual([])
+    expect(await dates()).toEqual([])
+
+    await generateDueOccurrences('2026-12-01')
+    expect(await dates()).toEqual(['2026-12-01'])
   })
 })

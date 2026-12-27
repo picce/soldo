@@ -102,6 +102,12 @@ Import da Monefy ([spec](../specs/released/import-da-monefy.md)), del 2026-12-23
 | Monefy, scelta del conto | <img src="render/monefy-conto-chiaro.png" width="220" alt="Import da Monefy, scelta del pagamento in chiaro"> | <img src="render/monefy-conto-scuro.png" width="220" alt="Import da Monefy, scelta del pagamento in scuro"> |
 | Monefy, anteprima | <img src="render/monefy-anteprima-chiaro.png" width="220" alt="Import da Monefy, anteprima in chiaro"> | <img src="render/monefy-anteprima-scuro.png" width="220" alt="Import da Monefy, anteprima in scuro"> |
 
+Eliminare i movimenti di un conto ([spec](../specs/eliminare-movimenti-conto.md)), del 2026-12-27: niente mockup. È l'unica eliminazione senza «Annulla», quindi è una pagina e non un avviso: riquadro `DangerNote` con icona e parole oltre al colore, cosa sparisce, cosa cambia altrove, la copia da salvare. Il pulsante rosso è in fondo, sotto il nome del conto da scrivere; nella barra resta solo «Tieni i movimenti». Immagini dall'app, a 390 px.
+
+| Schermata | Chiaro | Scuro |
+|---|---|---|
+| Elimina tutti i movimenti | <img src="render/elimina-movimenti-chiaro.png" width="220" alt="Elimina tutti i movimenti in chiaro"> | <img src="render/elimina-movimenti-scuro.png" width="220" alt="Elimina tutti i movimenti in scuro"> |
+
 Logo e proposte di icona: [render/identita.png](render/identita.png). Fondamenta (colori, stili di testo, icone): [render/fondamenta.png](render/fondamenta.png).
 
 ## File di design
