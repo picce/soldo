@@ -28,5 +28,7 @@ declare module 'vue-router' {
     modal?: boolean
     /** Tab with «− Uscita» floating above the navigation (docs/specs/released/aggiunta-meno-tocchi.md). */
     quickAdd?: boolean
+    /** Page that keeps its scroll when only its query changes: the period of the Statistics (src/app/scroll.ts). */
+    keepScroll?: boolean
   }
 }

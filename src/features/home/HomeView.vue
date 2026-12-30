@@ -10,6 +10,7 @@ import ActionChip from '@/components/ActionChip.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import AppPage from '@/components/AppPage.vue'
 import PeriodSwitcher from '@/components/PeriodSwitcher.vue'
+import { useHorizontalSwipe } from '@/components/useHorizontalSwipe'
 import { categoryName } from '@/db/names'
 import { listCategories } from '@/db/repositories/categories'
 import { listTransactions } from '@/db/repositories/transactions'
@@ -26,7 +27,6 @@ import { usePeriodStore } from '@/stores/period'
 import CategorySection from './CategorySection.vue'
 import HomeActions from './HomeActions.vue'
 import SummaryCard from './SummaryCard.vue'
-import { useHorizontalSwipe } from './useHorizontalSwipe'
 
 /**
  * Home (docs/specs/released/home-rendiconto.md): the chosen period, its statement, the expenses

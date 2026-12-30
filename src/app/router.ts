@@ -59,7 +59,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/statistiche',
     name: 'stats',
     component: () => import('@/features/stats/StatsView.vue'),
-    meta: { titleKey: 'nav.stats', quickAdd: true },
+    meta: { titleKey: 'nav.stats', quickAdd: true, keepScroll: true },
   },
   {
     path: '/statistiche/categoria/:id',

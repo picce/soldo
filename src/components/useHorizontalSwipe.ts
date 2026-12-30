@@ -8,13 +8,14 @@ export const SWIPE_THRESHOLD = 60
  * Calls `onSwipe` when a finger (or the mouse) moves sideways over `target` by at least
  * 60 px, and more than it moves vertically: −1 for a swipe to the right (back in time),
  * 1 for a swipe to the left. Give the target `touch-action: pan-y`, so the browser keeps
- * the vertical scroll and leaves the horizontal moves to the page.
+ * the vertical scroll and leaves the horizontal moves to the page. A finger that starts on
+ * something with a sideways drag of its own, marked `data-own-drag` (a chart), is left to it.
  */
 export function useHorizontalSwipe(target: Ref<HTMLElement | null | undefined>, onSwipe: (step: -1 | 1) => void) {
   let start: { id: number, x: number, y: number } | null = null
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
-    if (event.isPrimary && event.button === 0)
+    if (event.isPrimary && event.button === 0 && !(event.target as Element | null)?.closest('[data-own-drag]'))
       start = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }, { passive: true })
 
