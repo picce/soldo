@@ -848,6 +848,7 @@
   "pwa": {
     "updateTitle": "New version available",
     "updateContent": "Update to use the latest version of Soldo.",
+    "updateVersions": "You go from version {from} to {to}.",
     "updateAction": "Update",
     "dismiss": "Later",
     "offlineReady": "Soldo is ready to work offline.",

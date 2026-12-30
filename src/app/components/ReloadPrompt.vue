@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useRegisterSW } from 'virtual:pwa-register/vue'
-import { watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { waitingVersion } from '@/app/update'
 
 const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000
 const OFFLINE_READY_TIMEOUT = 6000
@@ -10,8 +11,15 @@ const OFFLINE_READY_TIMEOUT = 6000
 const { t } = useI18n()
 const route = useRoute()
 
-const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW({
+/** The update that waits, with its version when known: the notice shows once it is asked. */
+const update = shallowRef<{ version?: string }>()
+
+const { offlineReady, updateServiceWorker } = useRegisterSW({
   immediate: true,
+  async onNeedRefresh() {
+    // Without a version the notice shows all the same.
+    update.value = { version: await waitingVersion().catch(() => undefined) }
+  },
   onRegisteredSW(swUrl, registration) {
     if (!registration)
       return
@@ -26,8 +34,16 @@ const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW({
   },
 })
 
+/** The same number is another build of this version, as in the preview of `develop`. */
+const updateDetail = computed(() => {
+  const version = update.value?.version
+  return version && version !== __APP_VERSION__
+    ? t('pwa.updateVersions', { from: __APP_VERSION__, to: version })
+    : t('pwa.updateContent')
+})
+
 function close() {
-  needRefresh.value = false
+  update.value = undefined
   offlineReady.value = false
 }
 
@@ -42,14 +58,14 @@ watch(offlineReady, (ready) => {
 </script>
 
 <template>
-  <div v-if="needRefresh || offlineReady" class="reload-prompt" role="status">
-    <template v-if="needRefresh">
+  <div v-if="update || offlineReady" class="reload-prompt" role="status">
+    <template v-if="update">
       <div class="reload-prompt__text">
         <p class="type-body-strong">
           {{ t('pwa.updateTitle') }}
         </p>
         <p class="type-small reload-prompt__detail">
-          {{ t('pwa.updateContent') }}
+          {{ updateDetail }}
         </p>
       </div>
       <div class="reload-prompt__actions">
