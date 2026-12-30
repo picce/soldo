@@ -5,7 +5,7 @@ import type { Category } from '@/db/schema'
 import type { PeriodUnit } from '@/domain/periods'
 import type { CategoryChange, StatsPeriod, StatsUnit } from '@/domain/stats'
 import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
@@ -13,6 +13,7 @@ import AppPage from '@/components/AppPage.vue'
 import BarChart from '@/components/BarChart.vue'
 import LineChart from '@/components/LineChart.vue'
 import PeriodSwitcher from '@/components/PeriodSwitcher.vue'
+import { useHorizontalSwipe } from '@/components/useHorizontalSwipe'
 import { categoryName } from '@/db/names'
 import { listCategories } from '@/db/repositories/categories'
 import { hasTransactions, listTransactions } from '@/db/repositories/transactions'
@@ -80,6 +81,9 @@ function shift(step: -1 | 1) {
   show(shiftStatsPeriod(period.value, step))
 }
 
+const swipeArea = useTemplateRef<HTMLElement>('swipeArea')
+useHorizontalSwipe(swipeArea, shift)
+
 /** From a year to its month of today, or to December of a year gone; from a month to its year. */
 function setUnit(unit: PeriodUnit) {
   direction.value = 0
@@ -102,33 +106,36 @@ function setUnit(unit: PeriodUnit) {
 
 const switcherPeriod = computed(() => ({ unit: period.value.unit, anchor: statsRange(period.value).from }))
 
-const counted = computed(() => countedRange(period.value, current))
-const previous = computed(() => previousRange(period.value, current))
-const isCurrent = computed(() => isCurrentPeriod(period.value, current))
-/** A period still to come has nothing to show, not even zeros on a line. */
-const isFuture = computed(() => statsRange(period.value).from > current)
-
 // The result carries its period, so the page never mixes the figures of two periods.
 const { data } = useLiveQuery(async () => {
-  const shown = period.value
+  const read = period.value
   return {
-    period: shown,
+    period: read,
     rows: await listTransactions({
-      from: previousRange(shown, current).from,
-      to: statsRange(shown).to,
+      from: previousRange(read, current).from,
+      to: statsRange(read).to,
       accountId: accountId.value ?? undefined,
     }),
   }
 }, [period, accountId])
 
+/**
+ * The period on the page: the title follows `period` at once, the figures stay those of the one
+ * before until the new ones are read. An empty page in between would lose its scroll.
+ */
+const shown = computed(() => data.value?.period ?? period.value)
+const rows = computed(() => data.value?.rows)
+
+const counted = computed(() => countedRange(shown.value, current))
+const previous = computed(() => previousRange(shown.value, current))
+const isCurrent = computed(() => isCurrentPeriod(shown.value, current))
+/** A period still to come has nothing to show, not even zeros on a line. */
+const isFuture = computed(() => statsRange(shown.value).from > current)
+
 const { data: anyTransaction } = useLiveQuery(() => hasTransactions())
 const { data: categories } = useLiveQuery(() => listCategories({ includeArchived: true }))
 
 const categoriesById = computed(() => new Map<string, Category>((categories.value ?? []).map(category => [category.id, category])))
-
-const rows = computed(() => data.value?.period === period.value
-  ? data.value.rows
-  : undefined)
 
 function amount(cents: number, options: { sign?: 'always' } = {}): string {
   return formatAmount(cents, intlLocale.value, { currency: true, ...options })
@@ -153,7 +160,7 @@ const expenseChange = computed(() => now.value && before.value
   ? change(now.value.expenseCents, before.value.expenseCents)
   : undefined)
 const perUnit = computed(() => now.value
-  ? average(now.value.expenseCents, period.value.unit === 'month'
+  ? average(now.value.expenseCents, shown.value.unit === 'month'
       ? daysIn(counted.value)
       : monthsIn(counted.value))
   : 0)
@@ -165,7 +172,7 @@ function sameYear(date: string): boolean {
 /** «1–7 ottobre», «ottobre», «2025, fino al 7 nov»: what the figures are compared with. */
 const against = computed(() => {
   const { from, to } = previous.value
-  if (period.value.unit === 'month') {
+  if (shown.value.unit === 'month') {
     const month = formatDate(from, intlLocale.value, {
       month: 'long',
       ...(sameYear(from)
@@ -186,7 +193,7 @@ const against = computed(() => {
 })
 
 /** Above the categories, the year alone: the card above already says up to which day. */
-const againstShort = computed(() => period.value.unit === 'year'
+const againstShort = computed(() => shown.value.unit === 'year'
   ? t('stats.against.year', {
       year: previous.value.from.slice(0, 4),
     })
@@ -194,12 +201,12 @@ const againstShort = computed(() => period.value.unit === 'year'
 
 // Month: expenses added up day by day, this month and the one before.
 
-const monthKey = computed(() => period.value.key)
+const monthKey = computed(() => shown.value.key)
 const previousMonthKey = computed(() => shiftMonth(monthKey.value, -1))
 const daysInMonth = computed(() => daysIn(statsRange({ unit: 'month', key: monthKey.value })))
 
 const lines = computed<LineSeries[]>(() => {
-  if (!rows.value || period.value.unit !== 'month')
+  if (!rows.value || shown.value.unit !== 'month')
     return []
   const name = (month: string) => formatDate(`${month}-01`, intlLocale.value, { month: 'long' })
   return [
@@ -250,8 +257,8 @@ const dayReadout = computed(() => {
 
 // Year: income and expenses month by month.
 
-const months = computed(() => rows.value && period.value.unit === 'year'
-  ? monthByMonth(rows.value, period.value.key)
+const months = computed(() => rows.value && shown.value.unit === 'year'
+  ? monthByMonth(rows.value, shown.value.key)
   : [])
 
 const bars = computed<BarSeries[]>(() => [
@@ -318,21 +325,21 @@ const incomeCategories = computed(() => categoryRows('income'))
 
 /** The month a category opens on: this month, the month of today in this year, or December. */
 const trendMonth = computed(() => {
-  if (period.value.unit === 'month')
-    return period.value.key
+  if (shown.value.unit === 'month')
+    return shown.value.key
   return isCurrent.value
     ? monthOf(current)
-    : `${period.value.key}-12`
+    : `${shown.value.key}-12`
 })
 
 /** Until it is known whether anything exists, the page shows neither the empty state nor zeros. */
 const nothingYet = computed(() => anyTransaction.value === false)
 const noExpenses = computed(() => now.value?.expenseCents === 0 && !isFuture.value)
-const noExpensesText = computed(() => period.value.unit === 'month'
+const noExpensesText = computed(() => shown.value.unit === 'month'
   ? t('stats.noExpensesMonth', {
       month: formatDate(`${monthKey.value}-01`, intlLocale.value, { month: 'long' }),
     })
-  : t('stats.noExpensesYear', { year: period.value.key }))
+  : t('stats.noExpensesYear', { year: shown.value.key }))
 
 const unitLabel = computed<StatsUnit>(() => period.value.unit)
 </script>
@@ -352,7 +359,13 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
       @shift="shift"
     />
 
-    <div id="stats-period" class="stats__period" role="tabpanel" :aria-labelledby="`period-tab-${unitLabel}`">
+    <div
+      id="stats-period"
+      ref="swipeArea"
+      class="stats__period"
+      role="tabpanel"
+      :aria-labelledby="`period-tab-${unitLabel}`"
+    >
       <div v-if="nothingYet" class="stats__empty">
         <AppIcon name="chart-line" class="stats__empty-icon" />
         <p class="type-body-strong">
@@ -396,7 +409,7 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
             </div>
             <div>
               <dt class="stats__muted type-note">
-                {{ period.unit === 'month' ? t('stats.perDay') : t('stats.perMonth') }}
+                {{ shown.unit === 'month' ? t('stats.perDay') : t('stats.perMonth') }}
               </dt>
               <dd class="stats-card__figure">
                 {{ bare(perUnit) }}
@@ -408,15 +421,15 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
         <section class="stats-chart" aria-labelledby="stats-chart-title">
           <div class="stats-chart__head">
             <h2 id="stats-chart-title" class="stats__muted type-label">
-              {{ period.unit === 'month' ? t('stats.daily') : t('stats.monthly') }}
+              {{ shown.unit === 'month' ? t('stats.daily') : t('stats.monthly') }}
             </h2>
             <p class="stats-chart__readout type-small" aria-live="polite">
-              <template v-if="period.unit === 'month' && dayReadout">
+              <template v-if="shown.unit === 'month' && dayReadout">
                 <b>{{ dayReadout.title }}</b>
                 <span v-if="dayReadout.now">{{ dayReadout.now }}</span>
                 <span v-if="dayReadout.before" class="stats__muted">· {{ dayReadout.before }}</span>
               </template>
-              <template v-else-if="period.unit === 'year' && monthReadout">
+              <template v-else-if="shown.unit === 'year' && monthReadout">
                 <b>{{ monthReadout.title }}</b>
                 <span class="stats__income">{{ monthReadout.income }}</span>
                 <span>· {{ monthReadout.expense }}</span>
@@ -425,7 +438,7 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
           </div>
 
           <LineChart
-            v-if="period.unit === 'month'"
+            v-if="shown.unit === 'month'"
             v-model:selected="selectedDay"
             :label="t('stats.dailyChart')"
             :series="lines"
@@ -454,12 +467,12 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
 
           <div class="stats-chart__foot">
             <span class="stats-legend type-note">
-              <span v-for="item in (period.unit === 'month' ? lines : bars)" :key="item.key" class="stats-legend__item">
+              <span v-for="item in (shown.unit === 'month' ? lines : bars)" :key="item.key" class="stats-legend__item">
                 <i
                   class="stats-legend__key"
                   :class="{
                     'stats-legend__key--dashed': 'dashed' in item && item.dashed,
-                    'stats-legend__key--bar': period.unit === 'year',
+                    'stats-legend__key--bar': shown.unit === 'year',
                   }"
                   :style="{ '--key-color': item.color }"
                 />
@@ -467,7 +480,7 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
               </span>
             </span>
             <RouterLink
-              v-if="period.unit === 'year' && monthReadout"
+              v-if="shown.unit === 'year' && monthReadout"
               :to="{ query: { mese: monthReadout.key } }"
               replace
               class="stats__link type-small"
@@ -515,6 +528,8 @@ const unitLabel = computed<StatsUnit>(() => period.value.unit)
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  /* Sideways moves change the period, vertical ones still scroll the page. */
+  touch-action: pan-y;
 }
 
 .stats__muted {

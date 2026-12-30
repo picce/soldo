@@ -135,6 +135,8 @@ describe('statsView', () => {
     for (let step = 0; step < 9; step++)
       await chart.trigger('keydown', { key: 'ArrowRight' })
     expect(text(wrapper, '.stats-chart__readout')).toBe('Ottobre 0,00 · −170,00')
+    // The arrow is drawn only when the icon is among the bundled ones, in this weight.
+    expect(wrapper.find('.stats__link svg path').exists()).toBe(true)
     await wrapper.get('.stats__link').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ mese: '2026-10' }))
     wrapper.unmount()

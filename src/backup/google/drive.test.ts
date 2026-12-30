@@ -110,6 +110,30 @@ describe('google drive provider', () => {
     expect(listed.map(backup => backup.day)).toEqual(['2026-11-03', '2026-11-02', '2026-11-01'])
   })
 
+  it('keeps a manual backup next to the one of the day, out of sight of older versions', async () => {
+    const day = '2026-11-05'
+    const summary = {
+      ...upload(day).summary,
+      exportedAt: new Date(2026, 10, 5, 14, 35, 12).toISOString(),
+    }
+    const daily = await googleDrive.upload(upload(day))
+    const manual = await googleDrive.upload(upload(day, { summary, manual: true }))
+    expect(manual).toMatchObject({
+      name: 'soldo-backup-2026-11-05-143512.json.gz',
+      day,
+      manual: true,
+    })
+    const listed = await googleDrive.list()
+    expect(Object.fromEntries(listed.map(backup => [backup.id, backup.manual]))).toEqual({
+      [daily.id]: false,
+      [manual.id]: true,
+    })
+    // Versions before the manual backups look for `soldo: backup` only: their one file per
+    // day never trashes this one.
+    expect(drive.files.get(manual.id)!.appProperties.soldo).toBe('manual')
+    expect(drive.backups().map(file => file.id)).toEqual([daily.id])
+  })
+
   it('downloads a backup and moves an old one to the trash', async () => {
     const backup = await googleDrive.upload(upload('2026-11-05'))
     expect([

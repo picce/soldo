@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, pageSettled, test } from './fixtures'
 
 /** Saturday 7 November 2026, so «allo stesso giorno» has a fixed meaning. */
@@ -138,4 +138,69 @@ test('says what is coming when there is nothing to compare', async ({ page }) =>
   await expect(page.getByText('Ancora niente da confrontare')).toBeVisible()
   await page.getByRole('link', { name: 'Aggiungi una spesa' }).click()
   await expect(page).toHaveURL(/\/nuovo\/uscita$/)
+})
+
+/** A finger that moves sideways by `dx` from the middle of an element, as the browser sees it. */
+async function swipe(page: Page, target: Locator, dx: number) {
+  const box = (await target.boundingBox())!
+  const y = box.y + box.height / 2
+  const x = box.x + box.width / 2 - dx / 2
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [
+      { x, y },
+    ],
+  })
+  for (let step = 1; step <= 8; step++) {
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        { x: x + dx * step / 8, y },
+      ],
+    })
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
+test('a sideways swipe changes month, but on the chart it reads the days', async ({ page }) => {
+  const presets = [
+    'groceries',
+    'home',
+    'restaurants',
+    'transport',
+    'leisure',
+    'bills',
+  ]
+  await seed(page, ['2026-09', '2026-10', '2026-11'].flatMap((month, index) =>
+    presets.map((preset): Seed => [
+      'expense',
+      `${month}-02`,
+      1000 * (index + 1),
+      preset,
+    ])))
+  await page.goto('/statistiche')
+  const title = page.getByRole('heading', { level: 2, name: /2026$/ })
+  await expect(title).toHaveText('Novembre 2026')
+  const expenses = page.getByRole('region', { name: 'Uscite', exact: true })
+  await expect(expenses).toContainText('180,00 €')
+
+  await swipe(page, expenses, 160)
+  await expect(title).toHaveText('Ottobre 2026')
+  await expect(expenses).toContainText('120,00 €')
+  await swipe(page, expenses, -160)
+  await expect(title).toHaveText('Novembre 2026')
+
+  await swipe(page, page.getByRole('group', { name: 'Uscite accumulate giorno per giorno' }), 160)
+  await expect(page.getByRole('region', { name: 'Giorno per giorno' })).toContainText('nov')
+  await expect(title).toHaveText('Novembre 2026')
+
+  // Down among the categories: the swipe opens none of them, and the page stays where it is.
+  const row = page.getByRole('link', { name: /^Spesa/ })
+  await page.evaluate(() => scrollTo(0, 250))
+  await swipe(page, row, 160)
+  await expect(title).toHaveText('Ottobre 2026')
+  await expect(expenses).toContainText('120,00 €')
+  await expect(page).toHaveURL(/\/statistiche\?mese=2026-10$/)
+  expect(await page.evaluate(() => scrollY)).toBe(250)
 })

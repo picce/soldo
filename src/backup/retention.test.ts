@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backupsToRemove, KEEP_DAYS, KEEP_MONTHS } from './retention'
+import { backupsToRemove, KEEP_DAYS, KEEP_MANUAL, KEEP_MONTHS } from './retention'
 
 /** A backup of `day`, written at `time` (UTC, enough to order them). */
 function backup(day: string, time = '12:00') {
@@ -53,5 +53,28 @@ describe('backupsToRemove', () => {
     })
     // Monthly backups are also each a distinct day: 14 days, among them 12 months.
     expect(backupsToRemove(monthly)).toHaveLength(30 - Math.max(KEEP_DAYS, KEEP_MONTHS))
+  })
+
+  it('keeps the newest manual backups, even many in one day', () => {
+    const manual = Array.from({ length: KEEP_MANUAL + 2 }, (_, index) => ({
+      ...backup('2026-11-05', `10:${String(index).padStart(2, '0')}`),
+      manual: true,
+    }))
+    expect(backupsToRemove(manual)).toEqual([manual[1], manual[0]])
+  })
+
+  it('counts the manual backups and those of the day apart', () => {
+    const daily = days(KEEP_DAYS)
+    const manual = days(KEEP_MANUAL).map(item => ({
+      ...item,
+      id: `${item.id}-manual`,
+      // Newer than the backup of the same day.
+      exportedAt: `${item.day}T23:00:00.000Z`,
+      manual: true,
+    }))
+    expect(backupsToRemove([
+      ...daily,
+      ...manual,
+    ])).toEqual([])
   })
 })

@@ -81,12 +81,13 @@ async function choose(backup: RemoteBackup) {
   }
 }
 
-/** «124 movimenti», and «· cifrato» for an encrypted backup. */
+/** «124 movimenti», then «fatto da te» for a manual backup and «cifrato» for an encrypted one. */
 function detail(backup: RemoteBackup) {
-  const transactions = t('drive.restore.transactions', backup.transactions)
-  return backup.encrypted
-    ? `${transactions} · ${t('drive.restore.encrypted')}`
-    : transactions
+  return [
+    t('drive.restore.transactions', backup.transactions),
+    backup.manual && t('drive.restore.manual'),
+    backup.encrypted && t('drive.restore.encrypted'),
+  ].filter(Boolean).join(' · ')
 }
 
 /** «5 novembre 2026, 21:14», in the device's time zone. */

@@ -1,7 +1,7 @@
 import type { RouteLocationNormalized } from 'vue-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, START_LOCATION } from 'vue-router'
-import { animatePageChanges, pageTransition } from './page-transitions'
+import { animatePageChanges, pageChanged, pageTransition } from './page-transitions'
 import { createAppRouter } from './router'
 
 function at(path: string): RouteLocationNormalized {
@@ -79,6 +79,31 @@ describe('animatePageChanges', () => {
       'push',
       'modal-open',
     ])
+  })
+
+  it('tells when the change of page is over', async () => {
+    reducedMotion(false)
+    let finish = () => {}
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    Object.defineProperty(document, 'startViewTransition', {
+      value: (update: () => Promise<void>) => {
+        void update()
+        return { finished }
+      },
+      configurable: true,
+    })
+    const router = createAppRouter(createMemoryHistory())
+    animatePageChanges(router)
+    await router.push('/')
+    await router.push('/movimenti')
+    const over = vi.fn()
+    void pageChanged().then(over)
+    await Promise.resolve()
+    expect(over).not.toHaveBeenCalled()
+    finish()
+    await vi.waitFor(() => expect(over).toHaveBeenCalled())
   })
 
   it('changes page at once with «Riduci movimento»', async () => {

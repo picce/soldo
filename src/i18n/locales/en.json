@@ -105,7 +105,8 @@
     "transfer": "Transfer",
     "payment": "Payment",
     "paymentCount": "Payment ({count})",
-    "recurring": "Recurring"
+    "recurring": "Recurring",
+    "monthIndex": "Go to month"
   },
   "filterSheet": {
     "reset": "Reset",
@@ -368,7 +369,7 @@
     "openRecurrences": "See recurring transactions",
     "copy": "Save a copy first",
     "copyHint": "A backup is the only way back. Restoring it replaces all the data on this phone, not only this account.",
-    "copyCloud": "Today's automatic backup will be replaced with the data without these transactions: to keep them you need a separate file.",
+    "copyCloud": "Today's automatic backup will be replaced with the data without these transactions: to keep them you need a separate file, or a backup made first from the Settings.",
     "copySaved": "Copy saved.",
     "copyCancelled": "No copy saved.",
     "confirmLabel": "To confirm, type {name}",
@@ -621,9 +622,9 @@
       "choice": "Choose which data to keep"
     },
     "where": {
-      "google": "Backups go to the “Soldo” folder of your Drive, one file per day. Soldo keeps the last 14 days and one backup for each of the last 12 months.",
-      "dropbox": "Backups go to the “Apps/Soldo” folder of your Dropbox, one file per day. Soldo keeps the last 14 days and one backup for each of the last 12 months.",
-      "onedrive": "Backups go to the “Apps/Soldo” folder of your OneDrive, one file per day. Soldo keeps the last 14 days and one backup for each of the last 12 months."
+      "google": "Backups go to the “Soldo” folder of your Drive: one per day by itself, plus those you make. Soldo keeps the last 14 days, one backup for each of the last 12 months and the last 20 made by you.",
+      "dropbox": "Backups go to the “Apps/Soldo” folder of your Dropbox: one per day by itself, plus those you make. Soldo keeps the last 14 days, one backup for each of the last 12 months and the last 20 made by you.",
+      "onedrive": "Backups go to the “Apps/Soldo” folder of your OneDrive: one per day by itself, plus those you make. Soldo keeps the last 14 days, one backup for each of the last 12 months and the last 20 made by you."
     },
     "sheet": {
       "accountUnknown": "{service} account",
@@ -646,6 +647,8 @@
       "unchanged": "The backup on {service} is already up to date.",
       "offline": "No network: the backup runs when it is back.",
       "failed": "{service} is not answering. Trying again later.",
+      "manualOffline": "No network: the backup was not made.",
+      "manualFailed": "{service} is not answering: the backup was not made. Please try again.",
       "quota": "Your {service} is full: the backup did not run.",
       "disconnected": "{service} disconnected. The backups stay there."
     },
@@ -657,6 +660,7 @@
       "retry": "Try again",
       "transactions": "no transactions | {n} transaction | {n} transactions",
       "encrypted": "encrypted",
+      "manual": "made by you",
       "downloading": "Downloading the backup…",
       "downloadError": "Could not download the backup. Please try again."
     }

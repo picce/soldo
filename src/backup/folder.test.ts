@@ -112,6 +112,43 @@ describe('backups in a folder', () => {
     expect(JSON.parse(new TextDecoder().decode(files.get(INDEX_NAME)!.bytes))).toEqual({ version: 1, backups: {} })
   })
 
+  it('keeps a manual backup in a file of its own, known by its name even without the index', async () => {
+    const { store, files } = memoryStore()
+    const provider = folderProvider(store)
+    const day = '2026-11-09'
+    const exportedAt = new Date(2026, 10, 9, 8, 5, 7).toISOString()
+    await provider.upload({
+      day,
+      bytes,
+      summary: summary(exportedAt),
+    })
+    const manual = await provider.upload({
+      day,
+      bytes,
+      summary: summary(exportedAt, 5),
+      manual: true,
+    })
+    expect(manual).toMatchObject({ id: 'soldo-backup-2026-11-09-080507.json.gz', day, manual: true })
+    const sealed = await provider.upload({
+      day,
+      bytes,
+      summary: {
+        ...summary(exportedAt),
+        encrypted: true,
+      },
+      manual: true,
+    })
+    expect(sealed.id).toBe('soldo-backup-2026-11-09-080507.soldo')
+
+    files.delete(INDEX_NAME)
+    const listed = await provider.list()
+    expect(listed.map(backup => [backup.name, backup.day, backup.manual]).sort()).toEqual([
+      ['soldo-backup-2026-11-09-080507.json.gz', day, true],
+      ['soldo-backup-2026-11-09-080507.soldo', day, true],
+      ['soldo-backup-2026-11-09.json.gz', day, false],
+    ])
+  })
+
   it('rebuilds a broken index', async () => {
     const { store } = memoryStore()
     await store.write(INDEX_NAME, new TextEncoder().encode('{oops'), 'application/json')

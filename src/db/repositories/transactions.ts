@@ -163,6 +163,22 @@ export async function listRecentTransactions(query: TransactionQuery, limit: num
   return rows.filter(row => row.date !== cut).sort(newestFirst)
 }
 
+/**
+ * The `rows` of an earlier `listTransactions`, with what was written from `since` on: quick however
+ * long the history. Rows removed for good stay: only reading them all again tells.
+ */
+export async function refreshTransactions(rows: Transaction[], query: TransactionQuery, since: string): Promise<Transaction[]> {
+  const written = await db.transactions.where('updatedAt').aboveOrEqual(since).toArray()
+  if (!written.length)
+    return rows
+  const { from = '', to = '9999-12-31' } = query
+  const ids = new Set(written.map(row => row.id))
+  return [
+    ...rows.filter(row => !ids.has(row.id)),
+    ...written.filter(matcher(query)).filter(row => row.date >= from && row.date <= to),
+  ].sort(newestFirst)
+}
+
 /** Transactions read for the frequent notes: enough to know them, few enough to be quick. */
 const NOTES_SAMPLE = 500
 

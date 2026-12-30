@@ -3,7 +3,7 @@ import type { Account, Category, CategoryPreset, PaletteColor, PaymentMethod, Tr
 import type { Period } from '@/domain/periods'
 import type { CategoryChoices, CategoryNames } from '@/features/import/category-links'
 import type { MonefyChoices, MonefyNames } from '@/features/import/monefy-links'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QuickAddButton from '@/app/components/QuickAddButton.vue'
 import RotateNotice from '@/app/components/RotateNotice.vue'
@@ -25,6 +25,7 @@ import IconButton from '@/components/IconButton.vue'
 import IconPicker from '@/components/IconPicker.vue'
 import Keypad from '@/components/Keypad.vue'
 import LineChart from '@/components/LineChart.vue'
+import MonthIndex from '@/components/MonthIndex.vue'
 import PeriodSwitcher from '@/components/PeriodSwitcher.vue'
 import PinDots from '@/components/PinDots.vue'
 import PinPad from '@/components/PinPad.vue'
@@ -56,6 +57,10 @@ import NoteField from '@/features/transactions/NoteField.vue'
 const { t } = useI18n()
 
 const THEMES = ['light', 'dark'] as const
+
+/** November 2026 back to December 2021. */
+const indexMonths = Array.from({ length: 60 }, (_, index) => shiftPeriod({ unit: 'month', anchor: '2026-11-01' }, -index).anchor.slice(0, 7))
+const indexPlace = reactive({ month: 0, position: 0 })
 
 // Charts of the Statistics, with made-up figures.
 const chartDays = Array.from({ length: 30 }, (_, index) => index)
@@ -593,6 +598,17 @@ function toast() {
       <ImportCategories v-model="fileCategoryChoices" :names="fileCategoryNames" :categories="categories" :drafts="fileCategoryDrafts" />
 
       <h3 class="dev-ui__name type-note">
+        MonthIndex (fixed on the edge, and only while the page scrolls: here in a box)
+      </h3>
+      <div class="dev-ui__month-index">
+        <MonthIndex
+          :months="indexMonths"
+          :place="indexPlace"
+          @pick="(month, position) => Object.assign(indexPlace, { month, position })"
+        />
+      </div>
+
+      <h3 class="dev-ui__name type-note">
         QuickAddButton (fixed above the navigation: here in a box)
       </h3>
       <div class="dev-ui__quick-add">
@@ -690,10 +706,16 @@ function toast() {
   min-height: 6rem;
 }
 
-/* The button is fixed to the page: a box with a transform keeps it inside. */
-.dev-ui__quick-add {
+/* Both are fixed to the page: a box with a transform keeps them inside. */
+.dev-ui__quick-add,
+.dev-ui__month-index {
   position: relative;
   height: 5rem;
   transform: translate(0);
+}
+
+/* With the room it leaves below for the button and the navigation. */
+.dev-ui__month-index {
+  height: 30rem;
 }
 </style>

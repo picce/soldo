@@ -17,6 +17,7 @@ import {
   keepDeviceData,
   markRestoredFromDrive,
   runBackup,
+  runManualBackup,
   startAutoBackup,
   stopAutoBackup,
 } from './auto'
@@ -106,9 +107,6 @@ describe('automatic backup', () => {
     expect(backupState.value.lastBackupAt).toBe(first!.exportedAt)
 
     expect(await runBackup()).toBe('unchanged')
-    // «Esegui backup ora» uploads anyway, in today's file.
-    expect(await runBackup({ force: true })).toBe('uploaded')
-    expect(drive.backups()).toHaveLength(1)
 
     await spend(1240)
     expect(await runBackup()).toBe('uploaded')
@@ -246,5 +244,101 @@ describe('automatic backup', () => {
     vi.advanceTimersByTime(1)
     vi.useRealTimers()
     await vi.waitFor(() => expect(drive.backups()).toHaveLength(1))
+  })
+})
+
+/** «Esegui backup ora» (docs/specs/piu-backup-al-giorno.md). */
+describe('manual backup', () => {
+  async function transactionsOf(file: { bytes: Uint8Array<ArrayBuffer> }) {
+    return (JSON.parse(await gunzip(file.bytes)) as BackupFile).data.transactions.length
+  }
+
+  it('always makes a new file, and the backup of the day goes on without it', async () => {
+    await runBackup()
+    const { todayFile, lastChecksum } = backupState.value
+    expect(await runManualBackup()).toBe('uploaded')
+    const [manual] = drive.manualBackups()
+    expect(drive.backups()).toHaveLength(1)
+    expect(backupState.value).toMatchObject({ todayFile, lastChecksum })
+
+    // What the user deletes or adds later goes in the file of the day only.
+    await spend(1240)
+    expect(await runBackup()).toBe('uploaded')
+    expect(drive.manualBackups().map(file => file.id)).toEqual([manual!.id])
+    expect(await transactionsOf(manual!)).toBe(0)
+    expect(await transactionsOf(drive.backups()[0]!)).toBe(1)
+  })
+
+  it('makes one at every request, even with the same data', async () => {
+    expect(await runManualBackup()).toBe('uploaded')
+    expect(await runManualBackup()).toBe('uploaded')
+    expect(drive.manualBackups()).toHaveLength(2)
+    expect(backupState.value.lastBackupAt).toBe(drive.manualBackups()[1]!.appProperties.exportedAt)
+    // Not the backup of the day, which is still to do.
+    expect(await runBackup()).toBe('uploaded')
+    expect(drive.backups()).toHaveLength(1)
+  })
+
+  it('leaves the changes still waiting to the backup of the day', async () => {
+    await runBackup()
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout'],
+    })
+    startAutoBackup()
+    await spend(1240)
+    Dexie.on.storagemutated.fire({ [`idb://${db.name}/transactions/`]: {} } as unknown as ObservabilitySet)
+    expect(await runManualBackup()).toBe('uploaded')
+    expect(backupPending.value).toBe(true)
+    expect(await transactionsOf(drive.backups()[0]!)).toBe(0)
+    vi.advanceTimersByTime(CHANGE_DELAY)
+    vi.useRealTimers()
+    await vi.waitFor(async () => expect(await transactionsOf(drive.backups()[0]!)).toBe(1))
+  })
+
+  it('is not written over after restoring it', async () => {
+    await runManualBackup()
+    const [remote] = await googleDrive.list()
+    expect(remote!.manual).toBe(true)
+    await markRestoredFromDrive(remote!)
+    expect(backupState.value.todayFile).toBeNull()
+
+    await spend(500)
+    expect(await runBackup()).toBe('uploaded')
+    expect(drive.backups()).toHaveLength(1)
+    expect(await transactionsOf(drive.manualBackups()[0]!)).toBe(0)
+  })
+
+  it('says it did not go, without leaving anything to try again', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    expect(await runManualBackup()).toBe('offline')
+    expect(backupPending.value).toBe(false)
+    vi.restoreAllMocks()
+
+    drive.queue(drive.error(429, 'userRateLimitExceeded'))
+    expect(await runManualBackup()).toBe('unavailable')
+    expect(backupPending.value).toBe(false)
+    expect(backupState.value.error).toBeNull()
+    expect(drive.manualBackups()).toEqual([])
+  })
+
+  it('stops everything when the permission is gone', async () => {
+    drive.queue(drive.error(403, 'insufficientFilePermissions'))
+    expect(await runManualBackup()).toBe('auth')
+    expect(backupState.value.error).toBe('auth')
+    expect(await runManualBackup()).toBe('skipped')
+  })
+
+  it('asks first when the Drive holds the backups of another device', async () => {
+    await otherDeviceBackup('2026-11-01')
+    expect(await runManualBackup()).toBe('choice')
+    expect(backupState.value.choice).toBe(true)
+    expect(drive.manualBackups()).toEqual([])
+  })
+
+  it('is encrypted as the others', async () => {
+    await enableEncryption('correct horse battery', 10)
+    expect(await runManualBackup()).toBe('uploaded')
+    const [file] = drive.manualBackups()
+    expect(file!.name).toMatch(/^soldo-backup-\d{4}-\d{2}-\d{2}-\d{6}\.soldo$/)
   })
 })
