@@ -1,6 +1,6 @@
 # Indice dei mesi in Movimenti
 
-> **Stato**: Bozza (non implementata)
+> **Stato**: Parziale (implementata su `feature/indice-mesi`, in attesa della prova su telefono e di rilascio)
 > **Data**: 2026-12-30
 > **Ambito**: Scorrendo Movimenti compare sul bordo destro una maniglia: trascinandola si va in un attimo a un mese di anni fa, con mese e anno scritti accanto al dito. Per poterlo fare la lista disegna solo i giorni vicini allo schermo, e tornando da un movimento riprende dal punto in cui era.
 > **Spec collegate**: cambia la lista di [`released/movimenti.md`](./released/movimenti.md); rivede una scelta di [`rifiniture-fase-5.md`](./rifiniture-fase-5.md) (non disegnare solo le righe visibili); usa le regole di movimento di [`released/sensazione-nativa.md`](./released/sensazione-nativa.md) e convive con il pulsante «Uscita» di [`released/aggiunta-meno-tocchi.md`](./released/aggiunta-meno-tocchi.md)
@@ -30,6 +30,8 @@ Prove del 2026-12-30 sulla 0.15.0, in locale e in produzione, con Chromium in fo
 - **Le linee tra le righe di un giorno non ci sono**, mentre nei mockup sì. In `DayGroup.vue` la regola `:slotted(li + li)` non si applica, perché le righe passano da un `TransitionGroup` e non ricevono l'attributo che la regola cerca.
 
 La prima serve a questo lavoro: andare al 2021, aprire una spesa e ritrovarsi a oggi lo renderebbe inutile. La seconda è una riga di CSS nello stesso componente.
+
+Implementandola è emersa una terza cosa: con 9.000 movimenti, a ogni apertura di Movimenti si traducevano i nomi di categoria e conto di tutte le righe, che servono solo alla ricerca. Con il processore rallentato di quattro volte erano 1,5 secondi a pagina ferma, abbastanza da perdere la posizione al ritorno. Ora si fa solo se si cerca.
 
 ## Obiettivi e non-obiettivi
 
@@ -74,21 +76,23 @@ Per saltare al 2021 la lista di oggi dovrebbe disegnare tutto quello che c'è in
 - L'altezza di un giorno si calcola: testata, righe, spazio sotto. Le tre misure si prendono dalla pagina alla prima lista disegnata e quando cambia la larghezza, così valgono anche con il testo ingrandito. Perché il calcolo sia esatto la testata del giorno sta su una riga sola: se non ci sta, l'etichetta finisce con i puntini e il totale resta intero. Dai conti succede solo in inglese, a 360 px, con «Yesterday · …».
 - Un giorno si apre o si chiude con l'animazione solo se è comparso o sparito dai dati (un movimento eliminato, duplicato, ripristinato). Un giorno che entra nello schermo scorrendo, o con la prima lettura, c'è e basta. È anche la correzione della prima causa del ritorno all'inizio.
 - `overflow-anchor: none` sulla lista: Chrome, vedendo cambiare i giorni sopra lo schermo, sposta lo scorrimento per conto suo. Nel prototipo la lista si fermava circa 200 px prima del mese scelto.
-- La prima schermata resta quella letta con `listRecentTransactions`, mentre lo storico arriva.
+- La prima schermata resta quella letta con `listRecentTransactions`. Lo storico intero si legge dopo, a transizione di pagina finita: leggerlo insieme bloccava l'animazione e le prime righe.
+- Le righe aspettano i nomi di categorie, conti e metodi: senza titolo una riga è più bassa, e le misure prese lì varrebbero per tutta la lista.
 
 ### Tornare dov'era
 
-- `whenScrollable` aspetta senza `requestAnimationFrame`: con un `ResizeObserver` sulla pagina se funziona durante una transizione, altrimenti con un timer.
-- Per tornare in fondo a uno storico lungo la pagina deve avere subito l'altezza giusta, e la lettura completa può durare più dell'attesa (500 ms). `TransactionsView` tiene quindi in memoria l'ultima lettura completa, con i filtri con cui è stata fatta, e la mostra finché arriva quella nuova. Vive quanto la pagina aperta: non si salva niente.
+- `whenScrollable` aspetta con un timer invece che con `requestAnimationFrame`, fermo durante una transizione.
+- Per tornare in fondo a uno storico lungo la pagina deve avere subito l'altezza giusta, e la lettura completa può durare più dell'attesa (500 ms). `useTransactionHistory` tiene quindi in memoria l'ultima lettura completa, con i filtri con cui è stata fatta, e tornando indietro la mostra finché arriva quella nuova. Prima la aggiorna con i movimenti scritti da allora (`refreshTransactions`, dall'indice `updatedAt`: una lettura breve), così un importo appena corretto è già giusto. Vive quanto l'app aperta: non si salva niente.
 
 ### File
 
 - `src/domain/day-layout.ts` (nuovo, funzioni pure): posizioni dei giorni dalle misure, giorni in un tratto della pagina (ricerca binaria), mesi con la loro posizione, posizione della maniglia da quella della pagina e viceversa, anni con l'etichetta.
 - `src/components/MonthIndex.vue` (nuovo): maniglia, fumetto e anni. Riceve i mesi (etichetta e anno) e la posizione, emette il mese scelto; non sa niente di movimenti. Va nella pagina `/dev/ui`.
 - `src/features/transactions/useDayWindow.ts` (nuovo): misure, giorni da disegnare, spazi prima e dopo, salto a un mese.
-- `src/features/transactions/TransactionsView.vue`: usa i due qui sopra; via `rowLimit`, il segnaposto in fondo e il suo `IntersectionObserver`. `ROWS_PER_PAGE` resta per la prima lettura.
+- `src/features/transactions/useTransactionHistory.ts` (nuovo): lettura breve per la prima schermata, storico intero dopo, ultima lettura per chi torna indietro. `src/db/repositories/transactions.ts`: `refreshTransactions`. `src/app/page-transitions.ts`: `pageChanged`, per sapere quando la transizione è finita.
+- `src/features/transactions/TransactionsView.vue`: usa i tre qui sopra; via `rowLimit`, il segnaposto in fondo e il suo `IntersectionObserver`. `RECENT_ROWS` è la misura della prima lettura.
 - `src/features/transactions/DayGroup.vue`: testata su una riga; le linee tra le righe con `:deep(li + li)`. Il componente è anche nelle anteprime dell'import, da ricontrollare.
-- `src/app/scroll.ts`: l'attesa.
+- `src/app/scroll.ts`: l'attesa. `src/theme/app.css`: la barra di scorrimento del sistema, nascosta dove c'è la maniglia.
 - `src/i18n/locales/it.json` ed `en.json`: `transactions.monthIndex`, «Vai al mese» e «Go to month». Il nome del mese viene da `periodLabel`.
 - `scripts/build-icons.js`: `caret-up` e `caret-down` ci sono solo nel peso Light, troppo sottile a 10 px; si aggiunge il Regular, poi `pnpm icons`.
 - `docs/design/README.md`: la maniglia tra i componenti di Movimenti, e in «Movimento» la regola sui giorni che si aprono. `AGENTS.md`: i file nuovi nella struttura.
@@ -100,18 +104,19 @@ Nessun dato nuovo, nessuna modifica allo schema né ai backup; funziona senza re
 - `src/domain/day-layout.test.ts`: posizioni, giorni in un tratto, un mese con un solo movimento, un mese che manca, maniglia agli estremi, posizione che non torna mai indietro scorrendo in giù, etichette degli anni quando non ci stanno.
 - `src/components/MonthIndex.test.ts`: trascinamento, scelta dopo la pausa e al rilascio, tastiera, valore letto, assente con meno di tre mesi.
 - `src/features/transactions/TransactionsView.test.ts`: con uno storico lungo si disegna solo una parte dei giorni; un giorno che entra scorrendo non si anima, uno ripristinato con «Annulla» sì; i mesi seguono i filtri.
-- `src/app/scroll.test.ts`: l'attesa senza `requestAnimationFrame`.
+- `src/app/scroll.test.ts`: l'attesa senza `requestAnimationFrame`. `src/app/page-transitions.test.ts`: `pageChanged`. `src/db/repositories/transactions.test.ts`: `refreshTransactions` dà le stesse righe di una lettura intera.
 - `e2e/month-index.spec.ts` (nuovo), con uno storico di cinque anni scritto nel database del browser e le transizioni attive:
   - trascinando fino a un mese di tre anni fa, il fumetto e il primo giorno in alto sono di quel mese;
   - aprendo un movimento da lì e tornando indietro, la posizione è la stessa;
-  - una riga si elimina scorrendola anche in fondo allo storico, e «Annulla» la riporta.
+  - una riga si elimina scorrendola anche in fondo allo storico, e «Annulla» la riporta;
+  - da tastiera si va di mese in mese tra i risultati di una ricerca.
 
 ### Rischi
 
 - **Bordo destro su Android**: è anche il bordo del gesto «indietro». Un trascinamento verticale non dovrebbe attivarlo, ma si vede solo su un telefono vero. Se capita, l'area che si tocca si allarga verso l'interno.
 - **Scorrimento veloce su un telefono lento**: con un colpo forte si può vedere per un istante lo spazio vuoto prima dei giorni. Il rimedio è disegnare più di uno schermo sopra e sotto.
 - **iPhone**: la barra del sistema si nasconde con `scrollbar-width`, da verificare con l'app installata.
-- **Ultima lettura in memoria**: dopo aver modificato un movimento la lista può mostrare per un attimo il valore di prima.
+- **Ultima lettura in memoria**: `refreshTransactions` non vede le righe cancellate per sempre (un import annullato, i movimenti di un conto eliminati) né quelle di un backup ripristinato. Tornando a Movimenti con «Indietro» subito dopo, la lista le mostra com'erano finché non arriva la lettura completa.
 
 ## Fasi di rilascio
 

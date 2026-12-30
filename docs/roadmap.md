@@ -24,7 +24,7 @@ Dal 2026-11-05 ogni lavoro parte da una spec in [docs/specs](specs/). Le spec co
 | [Backup automatico su Google Drive](specs/backup-google-drive.md) | Fase 3 | da definire | Nessuna | Parziale |
 | [Backup su Dropbox e OneDrive](specs/backup-dropbox-onedrive.md) | Fase 5 | da definire | Backup automatico su Google Drive | Parziale |
 | [Rifiniture della Fase 5](specs/rifiniture-fase-5.md) | Fase 5 | da definire | Nessuna | Parziale |
-| [Indice dei mesi in Movimenti](specs/indice-mesi.md) | Dopo la Fase 5 | da definire | Nessuna | Bozza |
+| [Indice dei mesi in Movimenti](specs/indice-mesi.md) | Dopo la Fase 5 | da definire | Nessuna | Parziale |
 | [Scorrimento laterale in Statistiche](specs/scorrimento-statistiche.md) | Dopo la Fase 5 | da definire | Nessuna | Parziale |
 
 ## Contesto

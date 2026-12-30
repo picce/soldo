@@ -34,6 +34,16 @@ describe('whenScrollable', () => {
     expect(done).toHaveBeenCalled()
   })
 
+  it('needs no frame: none runs during a page transition', async () => {
+    pageHeight = 800
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0)
+    const done = vi.fn()
+    void whenScrollable(1500).then(done)
+    pageHeight = 2400
+    await vi.advanceTimersByTimeAsync(50)
+    expect(done).toHaveBeenCalled()
+  })
+
   it('gives up after half a second', async () => {
     pageHeight = 800
     const done = vi.fn()

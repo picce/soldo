@@ -1,18 +1,24 @@
 import type { Category } from '@/db/schema'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { createAppRouter } from '@/app/router'
 import { dismissToast } from '@/app/toast'
+import * as listMotion from '@/components/list-motion'
 import { db } from '@/db/database'
 import { setClock } from '@/db/records'
 import { archiveAccount, createAccount, getDefaultAccount } from '@/db/repositories/accounts'
 import { listCategories } from '@/db/repositories/categories'
 import { listPaymentMethods } from '@/db/repositories/payment-methods'
-import { addTransaction } from '@/db/repositories/transactions'
+import { addTransaction, deleteTransaction, updateTransaction } from '@/db/repositories/transactions'
 import { seedDefaults } from '@/db/seed'
 import { testPlugins } from '@/test/plugins'
 import TransactionsView from './TransactionsView.vue'
+
+vi.mock('@/components/list-motion', { spy: true })
+
+// A page left mounted would keep following the database of the next tests.
+enableAutoUnmount(afterEach)
 
 let expense: Category[]
 let income: Category[]
@@ -46,12 +52,17 @@ async function add(kind: 'expense' | 'income', amountCents: number, category: Ca
   })
 }
 
-async function mountList(path = '/movimenti') {
+/** With `back`, as coming back to the page from a transaction opened there. */
+async function mountList(path = '/movimenti', { back = false } = {}) {
   const router = createAppRouter(createMemoryHistory())
+  if (back)
+    vi.spyOn(router.options.history, 'state', 'get').mockReturnValue({ forward: '/movimenti/abc' })
   await router.push(path)
   const wrapper = mount(TransactionsView, {
     global: {
       plugins: testPlugins(router),
+      // The real one, to see which days open and close.
+      stubs: { TransitionGroup: false },
     },
   })
   await vi.waitFor(() => expect(wrapper.find('.transactions__days, .transactions__empty').exists()).toBe(true))
@@ -252,5 +263,128 @@ describe('accounts and payment methods', () => {
     const byAccount = await mountList('/movimenti?q=banca')
     await vi.waitFor(() => expect(rows(byAccount.wrapper)).toHaveLength(1))
     expect(rows(byAccount.wrapper)[0]).toContain('Prelievo')
+  })
+})
+
+describe('a long history', () => {
+  const DAYS = 400
+  let account: string
+
+  /** One expense a day, going back from 5 November 2026: more than a year. */
+  function dayBefore(days: number) {
+    return new Date(Date.UTC(2026, 10, 5 - days)).toISOString().slice(0, 10)
+  }
+
+  beforeEach(async () => {
+    account = (await getDefaultAccount())!.id
+    await db.transactions.bulkAdd(Array.from({ length: DAYS }, (_, index) => ({
+      id: `day-${index}`,
+      kind: index % 40 === 0
+        ? 'income' as const
+        : 'expense' as const,
+      amountCents: 100,
+      date: dayBefore(index),
+      accountId: account,
+      currency: 'EUR',
+      source: 'manual' as const,
+      categoryId: expense[0]!.id,
+      note: `Giorno ${index}`,
+      createdAt: dayBefore(index),
+      updatedAt: dayBefore(index),
+      deletedAt: null,
+    })))
+    // The page is as if scrolled: happy-dom has no layout, only the list's top is needed.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, -window.scrollY, 0, 0))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.scrollTo(0, 0)
+  })
+
+  async function mountLong(path?: string) {
+    const { wrapper } = await mountList(path)
+    await vi.waitFor(() => expect(wrapper.find('[role="slider"]').exists()).toBe(true), 5000)
+    return wrapper
+  }
+
+  async function scrollTo(y: number) {
+    window.scrollTo(0, y)
+    window.dispatchEvent(new Event('scroll'))
+    await flushPromises()
+  }
+
+  it('draws only the days near the screen, wherever it is', async () => {
+    const wrapper = await mountLong()
+    expect(titles(wrapper)[0]).toBe('Giorno 0')
+    expect(titles(wrapper).length).toBeLessThan(40)
+    // 52 px of heading and spaces and 60 of row: the day at the top is the 200th.
+    await scrollTo(200 * 112)
+    expect(titles(wrapper)).toContain('Giorno 200')
+    expect(titles(wrapper)).not.toContain('Giorno 0')
+    expect(titles(wrapper).length).toBeLessThan(40)
+    const { paddingTop, paddingBottom } = (wrapper.get('.transactions__days').element as HTMLElement).style
+    expect(Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom) + titles(wrapper).length * 112).toBe(DAYS * 112)
+  })
+
+  it('goes to the newest day of the month chosen', async () => {
+    const wrapper = await mountLong()
+    const handle = wrapper.get('[role="slider"]')
+    expect(handle.attributes('aria-valuetext')).toBe('Novembre 2026')
+    await handle.trigger('keydown', { key: 'PageDown' })
+    await flushPromises()
+    expect(handle.attributes('aria-valuetext')).toBe('Novembre 2025')
+    // 30 November 2025, 340 days before 5 November 2026.
+    expect(dayBefore(340)).toBe('2025-11-30')
+    expect(window.scrollY).toBe(340 * 112)
+    expect(titles(wrapper)).toContain('Giorno 340')
+  })
+
+  it('has the months of what is filtered', async () => {
+    const wrapper = await mountLong('/movimenti?dal=2026-06-01&al=2026-09-30')
+    expect(wrapper.get('[role="slider"]').attributes('aria-valuemax')).toBe('4')
+    expect(wrapper.get('[role="slider"]').attributes('aria-valuetext')).toBe('Settembre 2026')
+  })
+
+  it('has no index for less than three months', async () => {
+    const { wrapper } = await mountList('/movimenti?dal=2026-09-01&al=2026-10-31')
+    await vi.waitFor(() => expect(titles(wrapper)).toContain('Giorno 5'))
+    expect(wrapper.find('[role="slider"]').exists()).toBe(false)
+  })
+
+  it('comes back whole at once, with what changed meanwhile', async () => {
+    const before = await mountLong()
+    before.unmount()
+    await deleteTransaction('day-1')
+    await updateTransaction('day-2', { note: 'Corretto' })
+
+    // The whole history never comes: what it was, and the changes, are enough.
+    vi.spyOn(db.transactions, 'toCollection').mockReturnValue({
+      filter: () => ({
+        toArray: () => new Promise(() => {}),
+      }),
+    } as never)
+    const { wrapper } = await mountList('/movimenti', { back: true })
+    await vi.waitFor(() => expect(titles(wrapper).slice(0, 3)).toEqual(['Giorno 0', 'Corretto', 'Giorno 3']))
+    const { paddingBottom } = (wrapper.get('.transactions__days').element as HTMLElement).style
+    expect(Number.parseFloat(paddingBottom)).toBeGreaterThan(300 * 112)
+  })
+
+  it('opens in height a day that is back, not one that scrolls in', async () => {
+    const wrapper = await mountLong()
+    const expand = vi.mocked(listMotion.expand)
+    const collapse = vi.mocked(listMotion.collapse)
+    expand.mockClear()
+    collapse.mockClear()
+    await scrollTo(100 * 112)
+    expect(titles(wrapper)).toContain('Giorno 100')
+    expect(expand).not.toHaveBeenCalled()
+    expect(collapse).not.toHaveBeenCalled()
+
+    const gone = (await db.transactions.get('day-100'))!
+    await db.transactions.delete('day-100')
+    await vi.waitFor(() => expect(collapse).toHaveBeenCalledTimes(1))
+    await db.transactions.add(gone)
+    await vi.waitFor(() => expect(expand).toHaveBeenCalledTimes(1))
   })
 })

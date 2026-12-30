@@ -8,7 +8,8 @@ import { useIntlLocale } from '@/i18n/locale'
 
 /**
  * A day of the list: «OGGI · GIOVEDÌ 5 NOVEMBRE», the day's total, and its rows in a card.
- * The rows (keyed `<li>`) open and close in height as they come and go.
+ * The rows (keyed `<li>`) open and close in height as they come and go. The heading stays on one
+ * line: Movimenti works out the height of the days it does not draw (docs/specs/indice-mesi.md).
  */
 const props = defineProps<{
   date: string
@@ -46,7 +47,7 @@ const headingId = computed(() => `day-${props.date}`)
       <h2 :id="headingId" class="day-group__label type-label">
         {{ label }}
       </h2>
-      <span class="type-note">{{ total }}</span>
+      <span class="day-group__total type-note">{{ total }}</span>
     </div>
     <TransitionGroup tag="ul" class="day-group__rows" :css="false" @enter="expand" @leave="collapse">
       <slot />
@@ -64,8 +65,16 @@ const headingId = computed(() => `day-${props.date}`)
 }
 
 .day-group__label {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--color-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-group__total {
+  flex-shrink: 0;
 }
 
 .day-group__rows {
@@ -78,7 +87,8 @@ const headingId = computed(() => `day-${props.date}`)
   border-radius: var(--rounded);
 }
 
-.day-group__rows :slotted(li + li) {
+/* Not `:slotted`: the rows go through a TransitionGroup, which loses the mark it looks for. */
+.day-group__rows > :deep(li + li) {
   border-top: 1px solid var(--color-line);
 }
 </style>

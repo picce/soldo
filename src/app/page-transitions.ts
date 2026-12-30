@@ -37,6 +37,16 @@ export function pageTransition(from: RouteLocationNormalized, to: RouteLocationN
     : 'pop'
 }
 
+let running: Promise<void> = Promise.resolve()
+
+/**
+ * Settles when the change of page is over, at once if none is animated: heavy work waits for
+ * it, or the animation would stop halfway.
+ */
+export function pageChanged(): Promise<void> {
+  return running
+}
+
 function delay(ms: number) {
   return new Promise<void>(resolve => setTimeout(resolve, ms))
 }
@@ -87,7 +97,7 @@ export function animatePageChanges(router: Router) {
         if (id === count)
           delete root.dataset.pageTransition
       }
-      transition.finished.then(clear, clear)
+      running = transition.finished.then(clear, clear)
     })
   })
 }

@@ -105,7 +105,8 @@
     "transfer": "Transfer",
     "payment": "Payment",
     "paymentCount": "Payment ({count})",
-    "recurring": "Recurring"
+    "recurring": "Recurring",
+    "monthIndex": "Go to month"
   },
   "filterSheet": {
     "reset": "Reset",
