@@ -7,7 +7,8 @@ import { backupName, BackupProviderError } from './provider'
  * Google Drive does. The summary of each backup (day, date, counts, checksum) lives in an
  * index next to the files, so the list shows without downloading them. A file missing from
  * the index still shows, with the day taken from its name; an entry without its file is
- * ignored. Files are named by day and addressed by name.
+ * ignored. Files are named by day, the manual ones by day and time
+ * (docs/specs/piu-backup-al-giorno.md), and addressed by name.
  */
 
 export interface FolderFile {
@@ -29,7 +30,7 @@ export interface FolderStore {
 }
 
 export const INDEX_NAME = 'soldo-backups.json'
-const BACKUP_NAME = /^soldo-backup-(\d{4}-\d{2}-\d{2})\.(?:json\.gz|soldo)$/
+const BACKUP_NAME = /^soldo-backup-(\d{4}-\d{2}-\d{2})(-\d{6})?\.(?:json\.gz|soldo)$/
 
 type Index = Record<string, BackupSummary & { day: string }>
 
@@ -54,8 +55,14 @@ function writeIndex(store: FolderStore, index: Index): Promise<void> {
   return store.write(INDEX_NAME, bytes, 'application/json')
 }
 
-function toRemote(name: string, day: string, summary: BackupSummary): RemoteBackup {
-  return { ...summary, id: name, name, day }
+function toRemote(name: string, day: string, manual: boolean, summary: BackupSummary): RemoteBackup {
+  return {
+    ...summary,
+    id: name,
+    name,
+    day,
+    manual,
+  }
 }
 
 export function folderProvider(store: FolderStore): BackupProvider {
@@ -69,7 +76,7 @@ export function folderProvider(store: FolderStore): BackupProvider {
       ])
       const backups: RemoteBackup[] = []
       for (const file of files) {
-        const day = BACKUP_NAME.exec(file.name)?.[1]
+        const [, day, time] = BACKUP_NAME.exec(file.name) ?? []
         if (!day)
           continue
         const summary = index[file.name] ?? {
@@ -81,14 +88,14 @@ export function folderProvider(store: FolderStore): BackupProvider {
           checksum: '',
           encrypted: file.name.endsWith('.soldo'),
         }
-        backups.push(toRemote(file.name, day, summary))
+        backups.push(toRemote(file.name, day, Boolean(time), summary))
       }
       return backups.sort((a, b) => b.exportedAt.localeCompare(a.exportedAt))
     },
 
-    async upload({ day, bytes, summary, replaceId }) {
+    async upload({ day, bytes, summary, replaceId, manual = false }) {
       const encrypted = summary.encrypted === true
-      const name = backupName(day, encrypted)
+      const name = backupName({ day, summary, manual })
       await store.write(name, bytes, encrypted
         ? 'application/octet-stream'
         : 'application/gzip')
@@ -100,7 +107,7 @@ export function folderProvider(store: FolderStore): BackupProvider {
         delete index[replaceId]
       }
       await writeIndex(store, index)
-      return toRemote(name, day, { ...summary, encrypted })
+      return toRemote(name, day, manual, { ...summary, encrypted })
     },
 
     async download(id) {

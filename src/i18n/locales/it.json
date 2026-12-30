@@ -369,7 +369,7 @@
     "openRecurrences": "Vedi le ricorrenze",
     "copy": "Prima salva una copia",
     "copyHint": "Un backup è l'unico modo di tornare indietro. Ripristinarlo sostituisce tutti i dati di questo telefono, non solo questo conto.",
-    "copyCloud": "Il backup automatico di oggi verrà sostituito con i dati senza questi movimenti: per tenerli serve un file a parte.",
+    "copyCloud": "Il backup automatico di oggi verrà sostituito con i dati senza questi movimenti: per tenerli serve un file a parte, o un backup fatto prima dalle Impostazioni.",
     "copySaved": "Copia salvata.",
     "copyCancelled": "Nessuna copia salvata.",
     "confirmLabel": "Per confermare scrivi {name}",
@@ -622,9 +622,9 @@
       "choice": "Scegli quali dati tenere"
     },
     "where": {
-      "google": "I backup vanno nella cartella «Soldo» del tuo Drive, un file al giorno. Soldo tiene gli ultimi 14 giorni e un backup per ognuno degli ultimi 12 mesi.",
-      "dropbox": "I backup vanno nella cartella «Applicazioni/Soldo» del tuo Dropbox, un file al giorno. Soldo tiene gli ultimi 14 giorni e un backup per ognuno degli ultimi 12 mesi.",
-      "onedrive": "I backup vanno nella cartella «App/Soldo» del tuo OneDrive, un file al giorno. Soldo tiene gli ultimi 14 giorni e un backup per ognuno degli ultimi 12 mesi."
+      "google": "I backup vanno nella cartella «Soldo» del tuo Drive: uno al giorno in automatico, più quelli che fai tu. Soldo tiene gli ultimi 14 giorni, un backup per ognuno degli ultimi 12 mesi e gli ultimi 20 fatti da te.",
+      "dropbox": "I backup vanno nella cartella «Applicazioni/Soldo» del tuo Dropbox: uno al giorno in automatico, più quelli che fai tu. Soldo tiene gli ultimi 14 giorni, un backup per ognuno degli ultimi 12 mesi e gli ultimi 20 fatti da te.",
+      "onedrive": "I backup vanno nella cartella «App/Soldo» del tuo OneDrive: uno al giorno in automatico, più quelli che fai tu. Soldo tiene gli ultimi 14 giorni, un backup per ognuno degli ultimi 12 mesi e gli ultimi 20 fatti da te."
     },
     "sheet": {
       "accountUnknown": "Account {service}",
@@ -647,6 +647,8 @@
       "unchanged": "Il backup su {service} è già aggiornato.",
       "offline": "Senza rete: il backup parte quando torna.",
       "failed": "{service} non risponde. Riprovo più tardi.",
+      "manualOffline": "Senza rete: il backup non è stato fatto.",
+      "manualFailed": "{service} non risponde: il backup non è stato fatto. Riprova.",
       "quota": "Il tuo {service} è pieno: il backup non è partito.",
       "disconnected": "{service} scollegato. I backup restano lì."
     },
@@ -658,6 +660,7 @@
       "retry": "Riprova",
       "transactions": "nessun movimento | {n} movimento | {n} movimenti",
       "encrypted": "cifrato",
+      "manual": "fatto da te",
       "downloading": "Scarico il backup…",
       "downloadError": "Non è stato possibile scaricare il backup. Riprova."
     }

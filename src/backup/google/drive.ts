@@ -14,8 +14,15 @@ const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
 const FOLDER_MIME = 'application/vnd.google-apps.folder'
 const FILE_FIELDS = 'id,name,appProperties'
 const FOLDER_QUERY = 'appProperties has { key=\'soldo\' and value=\'folder\' } and trashed=false'
-const BACKUP_QUERY = 'appProperties has { key=\'soldo\' and value=\'backup\' } and trashed=false'
-/** 100 backups per page: retention keeps at most 26, so one page is the norm. */
+/**
+ * The backups of the day are marked `backup`, the manual ones `manual`
+ * (docs/specs/piu-backup-al-giorno.md): a Soldo from before them, on another phone, looks
+ * for `backup` only, so its one-file-per-day retention never trashes a manual one.
+ */
+const DAILY = 'backup'
+const MANUAL = 'manual'
+const BACKUP_QUERY = `(appProperties has { key='soldo' and value='${DAILY}' } or appProperties has { key='soldo' and value='${MANUAL}' }) and trashed=false`
+/** 100 backups per page: retention keeps at most 46, so one page is the norm. */
 const MAX_PAGES = 10
 
 interface DriveFile {
@@ -109,6 +116,7 @@ function toRemote(file: DriveFile): RemoteBackup | undefined {
     categories: count('categories'),
     accounts: count('accounts'),
     encrypted: properties.encrypted === '1',
+    manual: properties.soldo === MANUAL,
   }
 }
 
@@ -168,16 +176,18 @@ export const googleDrive: BackupProvider = {
     return backups.sort((a, b) => b.exportedAt.localeCompare(a.exportedAt))
   },
 
-  async upload({ day, bytes, summary, replaceId }: BackupUpload) {
+  async upload({ day, bytes, summary, replaceId, manual }: BackupUpload) {
     const encrypted = summary.encrypted === true
     const mimeType = encrypted
       ? 'application/octet-stream'
       : 'application/gzip'
     const metadata = {
-      name: backupName(day, encrypted),
+      name: backupName({ day, summary, manual }),
       mimeType,
       appProperties: {
-        soldo: 'backup',
+        soldo: manual
+          ? MANUAL
+          : DAILY,
         format: String(BACKUP_FORMAT),
         day,
         exportedAt: summary.exportedAt,

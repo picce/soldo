@@ -19,8 +19,13 @@ export interface BackupSummary {
 export interface RemoteBackup extends BackupSummary {
   id: string
   name: string
-  /** Local calendar day of the backup, `YYYY-MM-DD`: one file per day. */
+  /** Local calendar day of the backup, `YYYY-MM-DD`. */
   day: string
+  /**
+   * Made by hand next to the backup of the day, and never written over
+   * (docs/specs/piu-backup-al-giorno.md). The backup of the day is one file, updated.
+   */
+  manual?: boolean
 }
 
 export interface BackupUpload {
@@ -30,6 +35,8 @@ export interface BackupUpload {
   summary: BackupSummary
   /** Today's file, to update instead of adding one; a new file if it is gone. */
   replaceId?: string
+  /** A file of its own, next to the backup of the day; never with `replaceId`. */
+  manual?: boolean
 }
 
 export interface BackupProvider {
@@ -62,9 +69,25 @@ export function errorCode(error: unknown): BackupErrorCode {
     : 'unavailable'
 }
 
-/** One file per day: compressed JSON, or encrypted (docs/specs/released/backup-cifrati.md). */
-export function backupName(day: string, encrypted = false): string {
-  return encrypted
-    ? `soldo-backup-${day}.soldo`
-    : `soldo-backup-${day}.json.gz`
+/** Local time of a timestamp, `HHMMSS`. */
+function timeOf(timestamp: string): string {
+  const date = new Date(timestamp)
+  return [
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+  ].map(part => String(part).padStart(2, '0')).join('')
+}
+
+/**
+ * One file per day, and one with its time for each manual backup: compressed JSON, or
+ * encrypted (docs/specs/released/backup-cifrati.md).
+ */
+export function backupName({ day, summary, manual }: Pick<BackupUpload, 'day' | 'summary' | 'manual'>): string {
+  const stem = manual
+    ? `soldo-backup-${day}-${timeOf(summary.exportedAt)}`
+    : `soldo-backup-${day}`
+  return summary.encrypted
+    ? `${stem}.soldo`
+    : `${stem}.json.gz`
 }

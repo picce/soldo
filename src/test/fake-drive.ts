@@ -87,12 +87,14 @@ export function createFakeDrive() {
     return file
   }
 
-  /** Files that match a Drive query of drive.ts: `appProperties has {…} and trashed=false`. */
+  /** Files that match a Drive query of drive.ts: `appProperties has {…}`, one or more joined by `or`, `and trashed=false`. */
   function search(q: string): FakeDriveFile[] {
-    const wanted = /appProperties has \{ key='(\w+)' and value='(\w+)' \}/.exec(q)
+    const wanted = [
+      ...q.matchAll(/appProperties has \{ key='(\w+)' and value='(\w+)' \}/g),
+    ]
     return [
       ...files.values(),
-    ].filter(file => !file.trashed && (!wanted || file.appProperties[wanted[1]!] === wanted[2]))
+    ].filter(file => !file.trashed && (!wanted.length || wanted.some(([, key, value]) => file.appProperties[key!] === value)))
   }
 
   async function handle(request: FakeRequest): Promise<FakeResponse> {
@@ -211,9 +213,13 @@ export function createFakeDrive() {
     addBackup(metadata: { name: string, appProperties: Record<string, string> }, bytes: Uint8Array<ArrayBuffer>) {
       return add({ ...metadata, mimeType: 'application/gzip' }, bytes)
     },
-    /** The backups not in the trash. */
+    /** The backups of the day not in the trash. */
     backups(): FakeDriveFile[] {
       return search('appProperties has { key=\'soldo\' and value=\'backup\' }')
+    },
+    /** The manual backups («Esegui backup ora») not in the trash. */
+    manualBackups(): FakeDriveFile[] {
+      return search('appProperties has { key=\'soldo\' and value=\'manual\' }')
     },
     get tokens() {
       return tokens

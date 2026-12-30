@@ -103,11 +103,14 @@ export function stopAutoBackup(): void {
   window.removeEventListener('online', onOnline)
 }
 
-/** One backup at a time, also across the browser tab and the installed app. */
-async function exclusively(work: () => Promise<BackupOutcome>): Promise<BackupOutcome> {
+/**
+ * One backup at a time, also across the browser tab and the installed app: with another one
+ * running this one gives up, or waits for its turn.
+ */
+async function exclusively(work: () => Promise<BackupOutcome>, wait: boolean): Promise<BackupOutcome> {
   if (!navigator.locks)
     return work()
-  return navigator.locks.request(LOCK_NAME, { ifAvailable: true }, lock => lock
+  return navigator.locks.request(LOCK_NAME, { ifAvailable: !wait }, lock => lock
     ? work()
     : 'skipped')
 }
@@ -123,7 +126,15 @@ async function removeOldBackups(): Promise<void> {
   }
 }
 
-async function backUp(force: boolean): Promise<BackupOutcome> {
+/** The service holds backups this device knows nothing about: the user picks first. */
+async function mustChoose(provider: BackupProvider): Promise<boolean> {
+  if (backupState.value.trusted || !(await provider.list()).length)
+    return false
+  patchBackupState({ choice: true })
+  return true
+}
+
+async function backUp(): Promise<BackupOutcome> {
   // Never before the first start: an empty device must not go over the backups on Drive.
   if (!await getMeta('onboardedAt'))
     return 'skipped'
@@ -132,12 +143,10 @@ async function backUp(force: boolean): Promise<BackupOutcome> {
   const summary = await summarize(backup)
   backupPending.value = false
   const state = backupState.value
-  if (!force && summary.checksum === state.lastChecksum)
+  if (summary.checksum === state.lastChecksum)
     return 'unchanged'
-  if (!state.trusted && (await provider.list()).length) {
-    patchBackupState({ choice: true })
+  if (await mustChoose(provider))
     return 'choice'
-  }
   const day = today()
   // Compressed only now: most runs (at start, after a change undone) stop at the checksum.
   const { bytes, encrypted } = await sealBackup(backup)
@@ -161,39 +170,85 @@ async function backUp(force: boolean): Promise<BackupOutcome> {
 }
 
 /**
- * Backs up now, if Drive is connected and nothing stops it. Without changes since the last
- * backup it uploads nothing, unless `force`: «Esegui backup ora» uploads anyway, replacing
- * today's file (or making it again, if it was deleted on the service).
+ * A backup in a file of its own (docs/specs/piu-backup-al-giorno.md). The backup of the day
+ * goes its own way as if this one did not exist: its file, its checksum and the changes
+ * still to upload stay as they are.
  */
-export async function runBackup({ force = false }: { force?: boolean } = {}): Promise<BackupOutcome> {
-  clearTimeout(timer)
+async function backUpByHand(): Promise<BackupOutcome> {
+  if (!await getMeta('onboardedAt'))
+    return 'skipped'
+  const provider = backupProvider()
+  const backup = await createBackup()
+  if (await mustChoose(provider))
+    return 'choice'
+  const summary = await summarize(backup)
+  const { bytes, encrypted } = await sealBackup(backup)
+  await provider.upload({
+    day: today(),
+    bytes,
+    summary: { ...summary, encrypted },
+    manual: true,
+  })
+  patchBackupState({
+    lastBackupAt: summary.exportedAt,
+    error: null,
+    trusted: true,
+  })
+  await removeOldBackups()
+  return 'uploaded'
+}
+
+/**
+ * The automatic backup, now, if Drive is connected and nothing stops it: one file per day,
+ * updated. Without changes since the last one it uploads nothing.
+ */
+export function runBackup(): Promise<BackupOutcome> {
+  return run(backUp, { daily: true })
+}
+
+/**
+ * «Esegui backup ora»: always a new file, that nothing writes over. When it does not go
+ * it is not tried again later: by then the data may not be what the user wanted to keep.
+ */
+export function runManualBackup(): Promise<BackupOutcome> {
+  return run(backUpByHand, { daily: false })
+}
+
+/**
+ * A run of the engine. One of the backup of the day takes the place of the scheduled one,
+ * and stays to do when it fails; a manual one leaves all that alone.
+ */
+async function run(work: () => Promise<BackupOutcome>, { daily }: { daily: boolean }): Promise<BackupOutcome> {
+  if (daily)
+    clearTimeout(timer)
   const state = backupState.value
   if (!state.connected || state.choice || state.error === 'auth')
     return 'skipped'
   if (backupRunning.value) {
-    backupPending.value = true
+    backupPending.value ||= daily
     return 'skipped'
   }
   if (!navigator.onLine) {
-    backupPending.value = true
+    backupPending.value ||= daily
     return 'offline'
   }
   backupRunning.value = true
   let outcome: BackupOutcome
   try {
-    outcome = await exclusively(() => backUp(force))
+    outcome = await exclusively(work, !daily)
   }
   catch (error) {
-    backupPending.value = true
+    backupPending.value ||= daily
     outcome = errorCode(error)
-    if (outcome !== 'offline')
+    // A manual backup says how it went by itself; only a lost permission stops them all.
+    if (outcome === 'auth' || (daily && outcome !== 'offline'))
       patchBackupState({ error: outcome })
   }
   finally {
     backupRunning.value = false
   }
   // Changes made while uploading go in the next backup.
-  if (started && backupPending.value && (outcome === 'uploaded' || outcome === 'unchanged'))
+  if (started && backupPending.value && (!daily || outcome === 'uploaded' || outcome === 'unchanged'))
     schedule(CHANGE_DELAY)
   return outcome
 }
@@ -258,8 +313,9 @@ export async function markRestoredFromDrive(backup: RemoteBackup): Promise<void>
     error: null,
     lastBackupAt: backup.exportedAt,
     lastChecksum: await currentChecksum(),
-    // Restored from today's file: the next backups of the day update it.
-    todayFile: backup.day === today()
+    // Restored from today's file: the next backups of the day update it. Never a manual
+    // one, which nothing writes over.
+    todayFile: backup.day === today() && !backup.manual
       ? { day: backup.day, id: backup.id }
       : null,
   })
