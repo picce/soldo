@@ -18,7 +18,7 @@ Google non dà un refresh token a un'app che vive solo nel browser, e senza refr
 - **Obiettivi**:
   - collegare Google Drive dalle Impostazioni, con lo scope `drive.file` (Soldo vede solo i file che ha creato lui), e scollegarlo;
   - backup automatico: 10 secondi dopo l'ultima modifica, all'avvio, quando l'app va in background e quando torna la rete; senza modifiche dall'ultimo backup non si carica niente;
-  - un file al giorno nella cartella «Soldo», compresso (gzip), con un checksum; si tengono gli ultimi 14 giorni con un backup e l'ultimo backup di ognuno degli ultimi 12 mesi (quelli fatti a mano si aggiungono, vedi [`piu-backup-al-giorno.md`](./piu-backup-al-giorno.md));
+  - un file al giorno nella cartella «Soldo», compresso (gzip), con un checksum; si tengono gli ultimi 14 giorni con un backup e l'ultimo backup di ognuno degli ultimi 12 mesi (quelli fatti a mano si aggiungono, vedi [`released/piu-backup-al-giorno.md`](./released/piu-backup-al-giorno.md));
   - stato nelle Impostazioni: ultimo backup, backup in corso, errori («Da ricollegare», «Spazio su Drive esaurito») e «Esegui backup ora»;
   - ripristino da Drive, dalle Impostazioni e dal primo avvio: elenco dei backup con data e numero di movimenti, poi la stessa conferma del ripristino da file;
   - nessuna sovrascrittura per sbaglio: se Drive ha già backup e questo telefono non ne ha mai fatti, Soldo chiede se ripristinarne uno o usare i dati del telefono prima di caricare qualcosa;
@@ -67,7 +67,7 @@ Tutto in `src/backup/`, caricato solo quando serve (il primo chunk non cresce):
 - `auto.ts`: il motore.
   - **Stato** del dispositivo in `localStorage` (`soldo.backup`): collegamento, account, ultimo backup, checksum dell'ultimo backup, file di oggi, errore, scelta in sospeso. Non sta nel database, così non finisce nei backup e scriverlo non fa partire un altro backup.
   - **Quando**: modifiche al database (`Dexie.on('storagemutated')`, con la pagina visibile) dopo 10 secondi senza altre modifiche; avvio dell'app dopo 3 secondi; pagina nascosta, se c'è qualcosa in sospeso; ritorno della rete; «Esegui backup ora».
-  - **Un backup**: istantanea del database (`createBackup` della Fase 2), checksum; se è uguale all'ultimo non carica niente, altrimenti carica e poi applica la conservazione. «Esegui backup ora» carica sempre, anche senza modifiche, in un file a parte ([`piu-backup-al-giorno.md`](./piu-backup-al-giorno.md)). Un solo backup alla volta, anche tra due schede (Web Locks).
+  - **Un backup**: istantanea del database (`createBackup` della Fase 2), checksum; se è uguale all'ultimo non carica niente, altrimenti carica e poi applica la conservazione. «Esegui backup ora» carica sempre, anche senza modifiche, in un file a parte ([`released/piu-backup-al-giorno.md`](./released/piu-backup-al-giorno.md)). Un solo backup alla volta, anche tra due schede (Web Locks).
   - **Mai prima del primo avvio**: senza `meta.onboardedAt` il motore non carica niente, quindi non può mettere su Drive un telefono vuoto.
   - **Scelta in sospeso**: al primo backup dopo il collegamento, se Drive ha già backup di Soldo e questo telefono non ne ha mai fatti, il motore si ferma e le Impostazioni chiedono «Ripristina da Drive» o «Usa i dati di questo telefono».
   - **Errori**: senza rete aspetta la rete; con il permesso revocato o scaduto si ferma finché non si ricollega; con lo spazio esaurito o Google non disponibile riprova alla prossima occasione.

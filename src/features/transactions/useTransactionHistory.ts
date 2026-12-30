@@ -26,7 +26,7 @@ let last: History | undefined
  * else meanwhile: a quick read shows first, and the whole one starts when the page has settled.
  * The quick read is the newest days. Coming back from a transaction, instead, it is the last
  * history read with what was written since: the page has its full height at once, to return to
- * where it was (docs/specs/indice-mesi.md).
+ * where it was (docs/specs/released/indice-mesi.md).
  * `narrowed` is a search or a filter that needs all of them: with the newest alone it would say
  * «nothing found» for a moment.
  */

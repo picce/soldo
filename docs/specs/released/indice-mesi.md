@@ -1,9 +1,9 @@
 # Indice dei mesi in Movimenti
 
-> **Stato**: Parziale (implementata su `feature/indice-mesi`, in attesa della prova su telefono e di rilascio)
+> **Stato**: Rilasciata (versione 0.16.0, 2026-12-30); resta la prova su un telefono vero
 > **Data**: 2026-12-30
 > **Ambito**: Scorrendo Movimenti compare sul bordo destro una maniglia: trascinandola si va in un attimo a un mese di anni fa, con mese e anno scritti accanto al dito. Per poterlo fare la lista disegna solo i giorni vicini allo schermo, e tornando da un movimento riprende dal punto in cui era.
-> **Spec collegate**: cambia la lista di [`released/movimenti.md`](./released/movimenti.md); rivede una scelta di [`rifiniture-fase-5.md`](./rifiniture-fase-5.md) (non disegnare solo le righe visibili); usa le regole di movimento di [`released/sensazione-nativa.md`](./released/sensazione-nativa.md) e convive con il pulsante «Uscita» di [`released/aggiunta-meno-tocchi.md`](./released/aggiunta-meno-tocchi.md)
+> **Spec collegate**: cambia la lista di [`released/movimenti.md`](./movimenti.md); rivede una scelta di [`rifiniture-fase-5.md`](../rifiniture-fase-5.md) (non disegnare solo le righe visibili); usa le regole di movimento di [`released/sensazione-nativa.md`](./sensazione-nativa.md) e convive con il pulsante «Uscita» di [`released/aggiunta-meno-tocchi.md`](./aggiunta-meno-tocchi.md)
 
 ## Panoramica
 
@@ -16,7 +16,7 @@ La soluzione è quella delle rubriche telefoniche: una maniglia da trascinare e 
 | Scorrendo | <img src="../design/render/indice-mesi-scorrendo-chiaro.png" width="220" alt="Movimenti mentre si scorre, con la maniglia sul bordo destro, in chiaro"> | <img src="../design/render/indice-mesi-scorrendo-scuro.png" width="220" alt="Movimenti mentre si scorre, con la maniglia sul bordo destro, in scuro"> |
 | Trascinando | <img src="../design/render/indice-mesi-trascinando-chiaro.png" width="220" alt="Movimenti mentre si trascina la maniglia su marzo 2023, in chiaro"> | <img src="../design/render/indice-mesi-trascinando-scuro.png" width="220" alt="Movimenti mentre si trascina la maniglia su marzo 2023, in scuro"> |
 
-A 360 px: [trascinando](../design/render/indice-mesi-trascinando-360-chiaro.png). Le immagini vengono da un prototipo che si trascina davvero, con movimenti inventati: `node docs/design/mockup-indice-mesi/prototipo.cjs . <cartella>` lo scrive in `<cartella>/prototipo.html`, `node docs/design/mockup-indice-mesi/shoot.cjs <cartella>` rifà le immagini.
+A 360 px: [trascinando](../../design/render/indice-mesi-trascinando-360-chiaro.png). Le immagini vengono da un prototipo che si trascina davvero, con movimenti inventati: `node docs/design/mockup-indice-mesi/prototipo.cjs . <cartella>` lo scrive in `<cartella>/prototipo.html`, `node docs/design/mockup-indice-mesi/shoot.cjs <cartella>` rifà le immagini.
 
 ### Cosa è emerso preparando la spec
 
@@ -70,7 +70,7 @@ Implementandola è emersa una terza cosa: con 9.000 movimenti, a ogni apertura d
 
 ### La lista: solo i giorni vicini
 
-Per saltare al 2021 la lista di oggi dovrebbe disegnare tutto quello che c'è in mezzo. La [spec delle rifiniture](./rifiniture-fase-5.md) aveva scartato l'idea di disegnare solo le righe visibili: per scorrere non serviva, e le righe che si aprono, si chiudono e si trascinano funzionano meglio in una lista normale. Per saltare serve. Si tiene però il vantaggio della lista normale: l'unità è il giorno intero, non la riga, quindi `SwipeRow`, `DayGroup` e le animazioni restano come sono.
+Per saltare al 2021 la lista di oggi dovrebbe disegnare tutto quello che c'è in mezzo. La [spec delle rifiniture](../rifiniture-fase-5.md) aveva scartato l'idea di disegnare solo le righe visibili: per scorrere non serviva, e le righe che si aprono, si chiudono e si trascinano funzionano meglio in una lista normale. Per saltare serve. Si tiene però il vantaggio della lista normale: l'unità è il giorno intero, non la riga, quindi `SwipeRow`, `DayGroup` e le animazioni restano come sono.
 
 - Si disegnano i giorni da uno schermo sopra a uno schermo sotto quello che si vede. Prima e dopo c'è spazio vuoto alto quanto i giorni che mancano: la pagina ha da subito la sua altezza vera.
 - L'altezza di un giorno si calcola: testata, righe, spazio sotto. Le tre misure si prendono dalla pagina alla prima lista disegnata e quando cambia la larghezza, così valgono anche con il testo ingrandito. Perché il calcolo sia esatto la testata del giorno sta su una riga sola: se non ci sta, l'etichetta finisce con i puntini e il totale resta intero. Dai conti succede solo in inglese, a 360 px, con «Yesterday · …».

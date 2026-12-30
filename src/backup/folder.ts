@@ -8,7 +8,7 @@ import { backupName, BackupProviderError } from './provider'
  * index next to the files, so the list shows without downloading them. A file missing from
  * the index still shows, with the day taken from its name; an entry without its file is
  * ignored. Files are named by day, the manual ones by day and time
- * (docs/specs/piu-backup-al-giorno.md), and addressed by name.
+ * (docs/specs/released/piu-backup-al-giorno.md), and addressed by name.
  */
 
 export interface FolderFile {

@@ -1,4 +1,4 @@
-// Prototype of docs/specs/indice-mesi.md: the list of Movimenti with the month handle, to be
+// Prototype of docs/specs/released/indice-mesi.md: the list of Movimenti with the month handle, to be
 // dragged for real, with made-up transactions and the project's tokens, fonts and icons.
 // Usage: node prototipo.cjs <repo> <outDir>, then open <outDir>/prototipo.html; shoot.cjs
 // takes the pictures of the spec from it. Options in the address, for the pictures:

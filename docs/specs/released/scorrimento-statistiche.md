@@ -1,9 +1,9 @@
 # Scorrimento laterale in Statistiche
 
-> **Stato**: Parziale (implementata su `feature/scorrimento-statistiche`, in attesa di rilascio)
+> **Stato**: Rilasciata (versione 0.16.0, 2026-12-30); resta la prova su un telefono vero
 > **Data**: 2026-12-30
 > **Ambito**: In Statistiche si passa al mese o all'anno vicino scorrendo di lato con il dito, come in Home. Sui grafici lo stesso gesto continua a leggere i valori.
-> **Spec collegate**: porta il gesto di [`released/home-rendiconto.md`](./released/home-rendiconto.md) nella pagina di [`released/statistiche.md`](./released/statistiche.md)
+> **Spec collegate**: porta il gesto di [`released/home-rendiconto.md`](./home-rendiconto.md) nella pagina di [`released/statistiche.md`](./statistiche.md)
 
 ## Panoramica
 

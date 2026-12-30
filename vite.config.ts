@@ -6,7 +6,7 @@ import { VolverResolver } from '@volverjs/ui-vue/resolvers/unplugin'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { appDefines } from './build-info'
+import { appDefines, swVersion } from './build-info'
 
 export default defineConfig({
   define: appDefines(),
@@ -26,6 +26,7 @@ export default defineConfig({
         VolverResolver({ importStyle: false, cherryPick: true }),
       ],
     }),
+    swVersion(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -97,8 +98,9 @@ export default defineConfig({
         // The API, and the privacy page: a static page outside the app.
         navigateFallbackDenylist: [/^\/api\//, /^\/privacy/],
         cleanupOutdatedCaches: true,
-        // Before the routes of Workbox: takes the files shared from other apps.
-        importScripts: ['/share-target.js'],
+        // Before the routes of Workbox: takes the files shared from other apps, and tells
+        // the version to the notice of an update.
+        importScripts: ['/share-target.js', '/sw-version.js'],
       },
     }),
     cloudflare(),

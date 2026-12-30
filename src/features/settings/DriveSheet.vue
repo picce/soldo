@@ -84,7 +84,7 @@ function report(outcome: BackupOutcome, messages = OUTCOME_MESSAGES) {
 
 const asked = ref(false)
 
-// Always a new file, next to the automatic one of the day (docs/specs/piu-backup-al-giorno.md).
+// Always a new file, next to the automatic one of the day (docs/specs/released/piu-backup-al-giorno.md).
 async function backUpNow() {
   if (asked.value)
     return

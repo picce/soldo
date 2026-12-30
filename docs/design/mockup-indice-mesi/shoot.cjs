@@ -1,4 +1,4 @@
-// Pictures of docs/specs/indice-mesi.md, taken from the prototype while it is really scrolled
+// Pictures of docs/specs/released/indice-mesi.md, taken from the prototype while it is really scrolled
 // and dragged; also checks that the list lands on the chosen month.
 // Usage: node shoot.cjs <outDir>, after prototipo.cjs.
 const path = require('node:path')
