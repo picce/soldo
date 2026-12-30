@@ -270,7 +270,7 @@ Il movimento spiega da dove arriva una cosa e dove va, e conferma ogni tocco. È
 - **Navigazione**: la barretta `biro` della voce attiva scivola fino alla voce nuova.
 - **Fogli**: salgono dal basso e si chiudono anche trascinando in basso la testata, oltre un quarto della loro altezza o con un colpo veloce.
 - **Gesti**: su iPhone con l'app installata, dove il sistema non lo fa, un trascinamento dal bordo sinistro riporta alla pagina di prima. In Home e in Statistiche scorrere di lato cambia periodo; sui grafici lo stesso gesto legge i valori.
-- **Liste**: in Movimenti una riga eliminata si chiude in altezza e una nuova (duplicata o ripristinata) si apre. Una ricerca o un filtro ridisegnano la lista senza animazione.
+- **Liste**: in Movimenti una riga eliminata si chiude in altezza e una nuova (duplicata o ripristinata) si apre. Una ricerca o un filtro ridisegnano la lista senza animazione; i giorni che entrano nello schermo scorrendo ci sono e basta.
 - **Cifre**: cambiando periodo, entrate, uscite e saldo del rendiconto scorrono fino al nuovo valore.
 
 ## Icone
@@ -283,7 +283,7 @@ Phosphor (licenza MIT), peso **Light**. Il peso Regular si usa per la voce attiv
 | Navigazione: Home, Movimenti, Budget, Statistiche, Impostazioni | `house`, `receipt`, `piggy-bank`, `chart-pie-slice`, `gear-six` |
 | Home | `wallet`, `caret-down`, `caret-left`, `caret-right`, `calendar-dot` (Oggi), `minus`, `plus` |
 | Aggiunta rapida | `x`, `calendar-blank`, `wallet`, `note-pencil`, `backspace` |
-| Movimenti | `magnifying-glass`, `x` |
+| Movimenti | `magnifying-glass`, `x`; `caret-up` e `caret-down` Regular da 10 px (maniglia dell'indice dei mesi) |
 | Onboarding | `receipt`, `device-mobile`, `cloud-check`, `export` (il Condividi di iOS) |
 | Fase 2 | `trash`, `copy`, `check`, `caret-right`, `dots-six-vertical` (maniglia), `archive`, `file-csv`, `file-arrow-up`, `warning`; `caret-up` (Sposta su); per le categorie una griglia di 30 icone: le 24 del mockup (`coffee`, `car`, `train`, `barbell`, `book-open`, …) più quelle delle categorie predefinite e `briefcase` (elenco in `src/features/categories/icons.ts`) |
 
@@ -324,6 +324,7 @@ Si apre da «Uscita» o «Entrata» e serve a segnare un movimento con meno tocc
 - **Filtri**: Tutti, Uscite, Entrate, Categoria. Alti 32 px; il filtro attivo è pieno in `biro`.
 - **Giorni**: etichetta del giorno (es. «OGGI · GIOVEDÌ 5 NOVEMBRE») e totale del giorno in Nota a destra. I movimenti del giorno stanno in una scheda, separati da linee.
 - **Riga**: icona da 22 px nel colore della categoria; la nota (o il nome della categoria, se la nota manca); sotto, in Testo piccolo, categoria e conto; a destra l'importo. Le entrate sono in `entrate` con il segno +.
+- **Indice dei mesi** (dalla [spec](../specs/indice-mesi.md), prototipo in [mockup-indice-mesi](mockup-indice-mesi/)): con almeno tre mesi e tre schermi di lista, scorrendo compare nel margine destro una maniglia da 16 × 44 px, su `superficie` con bordo `inchiostro`; sparisce 1,5 secondi dopo. Trascinandola è piena in `biro`, un fumetto alto 44 px dice il mese («Marzo 2023», 18 px peso 600) a 76 px dal bordo, gli anni stanno in Etichetta lungo la corsa e la lista si attenua al 40%. Ogni mese ha lo stesso passo; la lista ci va quando il dito si ferma o si alza.
 - **Eliminazione**: l'avviso «Eliminato: −1,80 € · Ristoranti» compare sopra la navigazione, su `superficie` con bordo in `inchiostro`, con «Annulla» in `biro`.
 
 ### Righe scorse

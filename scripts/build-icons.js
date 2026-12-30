@@ -122,6 +122,9 @@ const REGULAR = [
   // Statistics: up or down from the period before
   'arrow-up-right',
   'arrow-down-right',
+  // The handle of the month index, at 10 px
+  'caret-up',
+  'caret-down',
 ]
 
 const OUTPUT = new URL('../src/assets/icons/ph.json', import.meta.url)

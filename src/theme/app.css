@@ -158,6 +158,20 @@ label {
   );
 }
 
+/*
+ * On a touch screen the browser draws its own scroll mark on the same edge as the month index,
+ * at another height: it follows the pixels, the index the months (docs/specs/indice-mesi.md).
+ */
+@media (pointer: coarse) {
+  html:has(.month-index) {
+    scrollbar-width: none;
+  }
+
+  html:has(.month-index)::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Text for screen readers only. */
 .sr-only {
   position: absolute;

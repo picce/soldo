@@ -7,7 +7,8 @@ let restoring: Promise<void> = Promise.resolve()
 
 /**
  * Resolves once the page is tall enough to scroll down to `top`, or after `timeout`: the
- * rows of a list come from IndexedDB a moment after the page is drawn.
+ * rows of a list come from IndexedDB a moment after the page is drawn. A timer and not
+ * `requestAnimationFrame`: a page transition waits for this, and no frame runs meanwhile.
  */
 export function whenScrollable(top: number, timeout = SCROLL_WAIT): Promise<void> {
   return new Promise((resolve) => {
@@ -17,7 +18,7 @@ export function whenScrollable(top: number, timeout = SCROLL_WAIT): Promise<void
       if (room >= top || performance.now() - start >= timeout)
         resolve()
       else
-        requestAnimationFrame(check)
+        setTimeout(check, 16)
     }
     check()
   })

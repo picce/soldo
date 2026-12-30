@@ -1,7 +1,7 @@
 import type { NewTransaction } from './transactions'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../database'
-import { setClock } from '../records'
+import { now, setClock } from '../records'
 import {
   addTransaction,
   deleteTransaction,
@@ -10,6 +10,7 @@ import {
   listRecentNotes,
   listRecentTransactions,
   listTransactions,
+  refreshTransactions,
   restoreTransaction,
   updateTransaction,
 } from './transactions'
@@ -192,6 +193,33 @@ describe('recent transactions', () => {
     expect(await listRecentTransactions({}, 50)).toEqual(await listTransactions())
     // The same filters as the full list.
     expect(await listRecentTransactions({ from: '2026-11-01', to: '2026-11-03' }, 50)).toEqual(await listTransactions({ from: '2026-11-01', to: '2026-11-03' }))
+  })
+
+  it('brings an earlier list up to date with what was written since', async () => {
+    const query = {
+      from: '2026-11-01',
+      to: '2026-11-30',
+      kinds: ['expense' as const],
+    }
+    const [moved, deleted, edited] = [
+      await addTransaction(expense({ date: '2026-11-01' })),
+      await addTransaction(expense({ date: '2026-11-02' })),
+      await addTransaction(expense({ date: '2026-11-03' })),
+      await addTransaction(expense({ date: '2026-11-04' })),
+    ]
+    const rows = await listTransactions(query)
+    const since = now()
+    expect(await refreshTransactions(rows, query, since)).toBe(rows)
+
+    await updateTransaction(moved.id, { date: '2026-10-31' })
+    await updateTransaction(edited.id, { date: '2026-11-05', note: 'Mercato' })
+    await deleteTransaction(deleted.id)
+    await addTransaction(expense({ date: '2026-11-03' }))
+    await addTransaction(expense({ date: '2026-12-01' }))
+    await addTransaction(expense({ kind: 'income', date: '2026-11-03' }))
+    const refreshed = await refreshTransactions(rows, query, since)
+    expect(refreshed.map(row => row.date)).toEqual(['2026-11-05', '2026-11-04', '2026-11-03'])
+    expect(refreshed).toEqual(await listTransactions(query))
   })
 })
 
