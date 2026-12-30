@@ -1,7 +1,7 @@
 import type { IsoDate } from './dates'
 
 /**
- * Where the days of Movimenti are on the page, without drawing them (docs/specs/indice-mesi.md):
+ * Where the days of Movimenti are on the page, without drawing them (docs/specs/released/indice-mesi.md):
  * every row is as tall as the others, so the height of a day comes from how many it has. The
  * list draws only the days near the screen, and the month index jumps to any other.
  */

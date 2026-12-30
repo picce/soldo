@@ -9,7 +9,7 @@ import { useIntlLocale } from '@/i18n/locale'
 
 /**
  * A handle on the right edge of a long list, to jump to a month of years ago
- * (docs/specs/indice-mesi.md). It shows while the page scrolls; dragged, it says month and year
+ * (docs/specs/released/indice-mesi.md). It shows while the page scrolls; dragged, it says month and year
  * next to the finger, with the years along the edge. Every month takes the same step, so a month
  * with two rows is as easy to reach as a busy one. The list moves when the finger rests on a
  * month or lets go: drawing every month on the way would be work nobody sees. For the keyboard

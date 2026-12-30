@@ -42,7 +42,7 @@ import { useTransactionHistory } from './useTransactionHistory'
  * the URL. A row opens the edit screen; swiped left it is deleted, swiped right duplicated
  * with today's date, each with «Annulla». Rows and days that come and go open and close in
  * height; a search or a filter redraws the list at once instead. Only the days near the screen
- * are drawn, and the handle on the right goes to a month of years ago (docs/specs/indice-mesi.md).
+ * are drawn, and the handle on the right goes to a month of years ago (docs/specs/released/indice-mesi.md).
  */
 const { t } = useI18n()
 const intlLocale = useIntlLocale()

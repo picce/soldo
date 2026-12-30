@@ -9,7 +9,7 @@ import { useIntlLocale } from '@/i18n/locale'
 /**
  * A day of the list: «OGGI · GIOVEDÌ 5 NOVEMBRE», the day's total, and its rows in a card.
  * The rows (keyed `<li>`) open and close in height as they come and go. The heading stays on one
- * line: Movimenti works out the height of the days it does not draw (docs/specs/indice-mesi.md).
+ * line: Movimenti works out the height of the days it does not draw (docs/specs/released/indice-mesi.md).
  */
 const props = defineProps<{
   date: string

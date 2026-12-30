@@ -160,7 +160,7 @@ label {
 
 /*
  * On a touch screen the browser draws its own scroll mark on the same edge as the month index,
- * at another height: it follows the pixels, the index the months (docs/specs/indice-mesi.md).
+ * at another height: it follows the pixels, the index the months (docs/specs/released/indice-mesi.md).
  */
 @media (pointer: coarse) {
   html:has(.month-index) {

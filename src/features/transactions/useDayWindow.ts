@@ -5,7 +5,7 @@ import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { daysBetween, dayTops, monthAtShare, monthsOf, shareAt } from '@/domain/day-layout'
 
 /**
- * Draws only the days of Movimenti near the screen (docs/specs/indice-mesi.md), from one screen
+ * Draws only the days of Movimenti near the screen (docs/specs/released/indice-mesi.md), from one screen
  * above to one below, with empty space as tall as the others before and after them: the page has
  * its real height at once, so it can jump to a month of years ago and come back to where it was.
  * Whole days, never a part of one: rows that open, close and are swiped work as in a plain list.

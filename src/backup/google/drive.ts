@@ -16,7 +16,7 @@ const FILE_FIELDS = 'id,name,appProperties'
 const FOLDER_QUERY = 'appProperties has { key=\'soldo\' and value=\'folder\' } and trashed=false'
 /**
  * The backups of the day are marked `backup`, the manual ones `manual`
- * (docs/specs/piu-backup-al-giorno.md): a Soldo from before them, on another phone, looks
+ * (docs/specs/released/piu-backup-al-giorno.md): a Soldo from before them, on another phone, looks
  * for `backup` only, so its one-file-per-day retention never trashes a manual one.
  */
 const DAILY = 'backup'

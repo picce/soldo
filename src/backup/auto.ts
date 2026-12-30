@@ -170,7 +170,7 @@ async function backUp(): Promise<BackupOutcome> {
 }
 
 /**
- * A backup in a file of its own (docs/specs/piu-backup-al-giorno.md). The backup of the day
+ * A backup in a file of its own (docs/specs/released/piu-backup-al-giorno.md). The backup of the day
  * goes its own way as if this one did not exist: its file, its checksum and the changes
  * still to upload stay as they are.
  */

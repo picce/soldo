@@ -9,7 +9,7 @@
 
 Non tutti usano Google Drive. Dropbox e OneDrive sono gli altri due spazi personali più diffusi, e la roadmap li prevede per la Fase 5.
 
-Per chi usa l'app cambia solo la scelta: nelle Impostazioni, sotto «Backup automatico», ci sono Google Drive, Dropbox e OneDrive (quelli configurati sul sito). Collegato uno, gli altri spariscono finché non lo si scollega. Tutto il resto funziona come con Google Drive: un file al giorno (più quelli [fatti a mano](./piu-backup-al-giorno.md)), gli ultimi 14 giorni e 12 mesi, il ripristino dall'onboarding e dalle Impostazioni, la scelta quando lo spazio ha già i backup di un altro telefono.
+Per chi usa l'app cambia solo la scelta: nelle Impostazioni, sotto «Backup automatico», ci sono Google Drive, Dropbox e OneDrive (quelli configurati sul sito). Collegato uno, gli altri spariscono finché non lo si scollega. Tutto il resto funziona come con Google Drive: un file al giorno (più quelli [fatti a mano](./released/piu-backup-al-giorno.md)), gli ultimi 14 giorni e 12 mesi, il ripristino dall'onboarding e dalle Impostazioni, la scelta quando lo spazio ha già i backup di un altro telefono.
 
 I dati di spesa non passano mai dal Worker: l'app parla direttamente con l'API di Dropbox o di Microsoft Graph.
 

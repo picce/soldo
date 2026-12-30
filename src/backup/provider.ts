@@ -23,7 +23,7 @@ export interface RemoteBackup extends BackupSummary {
   day: string
   /**
    * Made by hand next to the backup of the day, and never written over
-   * (docs/specs/piu-backup-al-giorno.md). The backup of the day is one file, updated.
+   * (docs/specs/released/piu-backup-al-giorno.md). The backup of the day is one file, updated.
    */
   manual?: boolean
 }

@@ -247,7 +247,7 @@ describe('automatic backup', () => {
   })
 })
 
-/** «Esegui backup ora» (docs/specs/piu-backup-al-giorno.md). */
+/** «Esegui backup ora» (docs/specs/released/piu-backup-al-giorno.md). */
 describe('manual backup', () => {
   async function transactionsOf(file: { bytes: Uint8Array<ArrayBuffer> }) {
     return (JSON.parse(await gunzip(file.bytes)) as BackupFile).data.transactions.length

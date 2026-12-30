@@ -1,9 +1,9 @@
 # Più backup nello stesso giorno
 
-> **Stato**: Parziale (implementata e provata con i servizi finti; mancano il rilascio e la prova con un Drive vero)
+> **Stato**: Rilasciata (versione 0.16.0, 2026-12-30); resta la prova con un Drive vero
 > **Data**: 2026-12-30
 > **Ambito**: Il backup automatico resta uno al giorno. «Esegui backup ora» ne aggiunge ogni volta un altro, che l'automatico non tocca. Vale per Google Drive, Dropbox e OneDrive.
-> **Spec collegate**: estende [`backup-google-drive.md`](./backup-google-drive.md) (motore, conservazione, foglio) e [`backup-dropbox-onedrive.md`](./backup-dropbox-onedrive.md) (backup in una cartella); tocca [`released/eliminare-movimenti-conto.md`](./released/eliminare-movimenti-conto.md) (l'avviso sul backup di oggi)
+> **Spec collegate**: estende [`backup-google-drive.md`](../backup-google-drive.md) (motore, conservazione, foglio) e [`backup-dropbox-onedrive.md`](../backup-dropbox-onedrive.md) (backup in una cartella); tocca [`released/eliminare-movimenti-conto.md`](./eliminare-movimenti-conto.md) (l'avviso sul backup di oggi)
 
 ## Panoramica
 
