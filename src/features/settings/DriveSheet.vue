@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { BackupOutcome } from '@/backup/auto'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { showToast } from '@/app/toast'
-import { disconnectDrive, keepDeviceData, runBackup } from '@/backup/auto'
+import { disconnectDrive, keepDeviceData, runManualBackup } from '@/backup/auto'
 import { SERVICE_ICONS, serviceAuths } from '@/backup/services'
 import { backupRunning } from '@/backup/state'
 import AppIcon from '@/components/AppIcon.vue'
@@ -45,7 +45,9 @@ const explanation = computed(() => {
     : t(`drive.where.${state.value.service}`)
 })
 
-const OUTCOME_MESSAGES: Partial<Record<BackupOutcome, string>> = {
+type Messages = Partial<Record<BackupOutcome, string>>
+
+const OUTCOME_MESSAGES: Messages = {
   uploaded: 'drive.toast.done',
   unchanged: 'drive.toast.unchanged',
   offline: 'drive.toast.offline',
@@ -53,18 +55,47 @@ const OUTCOME_MESSAGES: Partial<Record<BackupOutcome, string>> = {
   quota: 'drive.toast.quota',
 }
 
-function report(outcome: BackupOutcome) {
-  const key = OUTCOME_MESSAGES[outcome]
-  if (key) {
-    showToast({
-      message: t(key, { service: service.value }),
-    })
-  }
+/** A backup asked by hand is not tried again later: it says so. */
+const MANUAL_MESSAGES: Messages = {
+  ...OUTCOME_MESSAGES,
+  offline: 'drive.toast.manualOffline',
+  unavailable: 'drive.toast.manualFailed',
 }
 
-// Asked by hand: it uploads even when nothing changed, so the user sees it done.
+/** How the last action went, in the sheet: a toast stays under it, out of sight. */
+const message = ref('')
+
+watch(open, () => {
+  message.value = ''
+})
+
+function say(text: string) {
+  if (open.value)
+    message.value = text
+  else
+    showToast({ message: text })
+}
+
+function report(outcome: BackupOutcome, messages = OUTCOME_MESSAGES) {
+  const key = messages[outcome]
+  if (key)
+    say(t(key, { service: service.value }))
+}
+
+const asked = ref(false)
+
+// Always a new file, next to the automatic one of the day (docs/specs/piu-backup-al-giorno.md).
 async function backUpNow() {
-  report(await runBackup({ force: true }))
+  if (asked.value)
+    return
+  asked.value = true
+  message.value = ''
+  try {
+    report(await runManualBackup(), MANUAL_MESSAGES)
+  }
+  finally {
+    asked.value = false
+  }
 }
 
 async function keepDevice() {
@@ -78,9 +109,7 @@ function restore() {
 
 function reconnect() {
   if (!online.value) {
-    showToast({
-      message: t('drive.offline', { service: service.value }),
-    })
+    say(t('drive.offline', { service: service.value }))
     return
   }
   serviceAuths[state.value.service].connect('/impostazioni')
@@ -112,6 +141,10 @@ async function disconnect() {
     </div>
     <template #footer>
       <div class="drive-sheet__actions">
+        <!-- Always in the sheet, so screen readers announce what appears in it. -->
+        <p class="drive-sheet__message type-body" role="status">
+          {{ message }}
+        </p>
         <template v-if="mode === 'choice'">
           <VvButton :label="t('drive.sheet.restore', { service })" modifiers="primary" class="drive-sheet__button" @click="restore" />
           <VvButton :label="t('drive.sheet.keepDevice')" modifiers="secondary" class="drive-sheet__button" @click="keepDevice" />
@@ -125,6 +158,7 @@ async function disconnect() {
             modifiers="primary"
             class="drive-sheet__button"
             :loading="backupRunning"
+            :disabled="backupRunning && !asked"
             @click="backUpNow"
           />
           <VvButton :label="t('drive.sheet.restore', { service })" modifiers="secondary" class="drive-sheet__button" @click="restore" />
@@ -191,6 +225,15 @@ async function disconnect() {
   flex: 1;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+/* Empty until an action ends: then it takes no room, nor the gap after it. */
+.drive-sheet__message {
+  margin: 0;
+}
+
+.drive-sheet__message:empty {
+  margin-bottom: -0.75rem;
 }
 
 .drive-sheet__button {

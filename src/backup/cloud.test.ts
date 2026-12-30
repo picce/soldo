@@ -9,7 +9,7 @@ import { addTransaction } from '@/db/repositories/transactions'
 import { seedDefaults } from '@/db/seed'
 import { today } from '@/domain/dates'
 import { createFakeCloud, fakeCloudFetch } from '@/test/fake-cloud'
-import { backupProvider, completeConnection, disconnectDrive, runBackup, stopAutoBackup } from './auto'
+import { backupProvider, completeConnection, disconnectDrive, runBackup, runManualBackup, stopAutoBackup } from './auto'
 import { disableEncryption, enableEncryption } from './encryption'
 import { readBackupBytes, unlockBackup } from './import'
 import { gunzip } from './pack'
@@ -85,6 +85,19 @@ describe.each<ServiceId & ('dropbox' | 'onedrive')>(['dropbox', 'onedrive'])('ba
     if (reading.ok || reading.error !== 'locked')
       throw new Error('expected a locked backup')
     expect((await unlockBackup(reading.locked, 'correct horse battery')).ok).toBe(true)
+  })
+
+  it('creates a manual backup that the next ones leave alone', async () => {
+    expect(await runBackup()).toBe('uploaded')
+    expect(await runManualBackup()).toBe('uploaded')
+    await spend(1240)
+    expect(await runBackup()).toBe('uploaded')
+    const listed = await backupProvider().list()
+    expect(listed.map(backup => [backup.manual, backup.transactions])).toEqual([
+      [false, 1],
+      [true, 0],
+    ])
+    expect(cloud.backups()).toHaveLength(2)
   })
 
   it('asks to sign in again when the permission is gone', async () => {

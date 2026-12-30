@@ -65,17 +65,47 @@ test('connects Google Drive and backs up after a change', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: 'Impostazioni' }).click()
   await driveRow(page).click()
   await expect(driveSheet(page)).toContainText('anna@example.com')
-  await driveSheet(page).getByRole('button', { name: 'Esegui backup ora' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Backup su Google Drive fatto.' })).toBeVisible()
-  // Still one file for today, now with the expense.
-  expect(backedUpTransactions(drive)).toEqual([1])
+  // By itself, still one file for today, now with the expense.
+  await expect.poll(() => backedUpTransactions(drive), { timeout: 20_000 }).toEqual([1])
+  expect(drive.manualBackups()).toEqual([])
+})
 
-  // Asked again with nothing new: it goes all the same, in the same file.
-  const before = drive.backups()[0]!.appProperties.exportedAt
-  await driveSheet(page).getByRole('button', { name: 'Esegui backup ora' }).click()
-  await expect.poll(() => drive.backups()[0]!.appProperties.exportedAt).not.toBe(before)
-  await expect(page.getByRole('status').filter({ hasText: 'già aggiornato' })).toHaveCount(0)
-  expect(backedUpTransactions(drive)).toEqual([1])
+test('makes another backup at every request, and restores one after later changes', async ({ page }) => {
+  const drive = await fakeGoogle(page)
+  await page.reload()
+  await addExpense(page, ['7'], 'Ristoranti')
+  await connect(page)
+  await expect.poll(() => backedUpTransactions(drive), { timeout: 10_000 }).toEqual([1])
+
+  await driveRow(page).click()
+  const backUpNow = driveSheet(page).getByRole('button', { name: 'Esegui backup ora' })
+  // In the sheet: a toast would be under it.
+  const message = driveSheet(page).getByRole('status')
+  await backUpNow.click()
+  await expect(message).toHaveText('Backup su Google Drive fatto.')
+  expect(drive.manualBackups()).toHaveLength(1)
+  // Again with nothing new: one more all the same.
+  await backUpNow.click()
+  await expect.poll(() => drive.manualBackups().length).toBe(2)
+  await expect(message).toHaveText('Backup su Google Drive fatto.')
+  await page.keyboard.press('Escape')
+  await expect(driveSheet(page)).toBeHidden()
+
+  await addExpense(page, ['5'], 'Spesa')
+  expect(drive.manualBackups().map(file => file.appProperties.transactions)).toEqual(['1', '1'])
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Impostazioni' }).click()
+  await driveRow(page).click()
+  await driveSheet(page).getByRole('button', { name: 'Ripristina da Google Drive' }).click()
+  const list = page.getByRole('dialog', { name: 'Backup su Google Drive' })
+  await expect(list.getByRole('listitem')).toHaveCount(3)
+  await list.getByRole('button', { name: /1 movimento · fatto da te/ }).first().click()
+  await page.getByRole('dialog', { name: 'Ripristinare questo backup?' }).getByRole('button', { name: 'Ripristina' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Backup ripristinato.' })).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'Movimenti' }).click()
+  await expect(page.locator('main li').filter({
+    has: page.getByRole('link'),
+  })).toHaveCount(1)
 })
 
 test('restores the backup of another phone at the first start', async ({ page, browser, baseURL }) => {
@@ -155,7 +185,7 @@ test('asks before a fresh phone writes over the backups on Drive', async ({ page
   await driveRow(other).click()
   await expect(driveSheet(other)).toContainText('ci sono già backup di Soldo')
   await driveSheet(other).getByRole('button', { name: 'Tieni i dati di questo telefono' }).click()
-  await expect(other.getByRole('status').filter({ hasText: 'Backup su Google Drive fatto.' })).toBeVisible()
+  await expect(driveSheet(other).getByRole('status')).toHaveText('Backup su Google Drive fatto.')
   // One backup per day: today's file of the first phone went to the Drive trash.
   expect(backedUpTransactions(drive)).toEqual([0])
   await other.context().close()
