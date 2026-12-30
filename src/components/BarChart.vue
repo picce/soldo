@@ -102,6 +102,7 @@ const { onPointerDown, onPointerMove, onPointerLeave, onKeydown } = useChartSele
   >
     <svg
       class="bar-chart__drawing"
+      data-own-drag
       :viewBox="`0 0 ${width} ${CHART_HEIGHT}`"
       :width="width"
       :height="CHART_HEIGHT"

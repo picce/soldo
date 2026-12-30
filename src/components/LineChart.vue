@@ -107,6 +107,7 @@ const rows = computed(() => Array.from({ length: props.length }, (_, index) => i
   >
     <svg
       class="line-chart__drawing"
+      data-own-drag
       :viewBox="`0 0 ${width} ${CHART_HEIGHT}`"
       :width="width"
       :height="CHART_HEIGHT"

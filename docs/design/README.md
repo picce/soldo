@@ -269,7 +269,7 @@ Il movimento spiega da dove arriva una cosa e dove va, e conferma ogni tocco. È
 - **Pagine**: tra le sezioni della navigazione la vecchia pagina sfuma e la nuova compare salendo di 8 px, senza che le due si sovrappongano; una pagina secondaria (Categorie, Modifica categoria) entra da destra mentre quella di prima arretra di un quarto, e con «Indietro» fa il contrario; aggiunta rapida e modifica di un movimento salgono dal basso come una finestra e scendono alla chiusura. La pagina che scorre sopra l'altra ha sul bordo una linea da 1 px in `linea`, non un'ombra.
 - **Navigazione**: la barretta `biro` della voce attiva scivola fino alla voce nuova.
 - **Fogli**: salgono dal basso e si chiudono anche trascinando in basso la testata, oltre un quarto della loro altezza o con un colpo veloce.
-- **Gesti**: su iPhone con l'app installata, dove il sistema non lo fa, un trascinamento dal bordo sinistro riporta alla pagina di prima.
+- **Gesti**: su iPhone con l'app installata, dove il sistema non lo fa, un trascinamento dal bordo sinistro riporta alla pagina di prima. In Home e in Statistiche scorrere di lato cambia periodo; sui grafici lo stesso gesto legge i valori.
 - **Liste**: in Movimenti una riga eliminata si chiude in altezza e una nuova (duplicata o ripristinata) si apre. Una ricerca o un filtro ridisegnano la lista senza animazione.
 - **Cifre**: cambiando periodo, entrate, uscite e saldo del rendiconto scorrono fino al nuovo valore.
 

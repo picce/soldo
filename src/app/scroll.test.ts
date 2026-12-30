@@ -46,11 +46,21 @@ describe('whenScrollable', () => {
 })
 
 describe('restoreScroll', () => {
-  const route = {} as Parameters<typeof restoreScroll>[0]
+  const route = { path: '/movimenti', meta: {} } as Parameters<typeof restoreScroll>[0]
 
   it('starts a new page from the top', async () => {
     expect(restoreScroll(route, route, null)).toEqual({ top: 0 })
     await expect(scrollRestored()).resolves.toBeUndefined()
+  })
+
+  it('leaves a page with keepScroll where it is while only its query changes', () => {
+    const stats = {
+      ...route,
+      path: '/statistiche',
+      meta: { keepScroll: true },
+    }
+    expect(restoreScroll(stats, stats, null)).toBe(false)
+    expect(restoreScroll(stats, route, null)).toEqual({ top: 0 })
   })
 
   it('returns to the saved position once the page can reach it', async () => {
