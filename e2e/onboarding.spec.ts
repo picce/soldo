@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { withoutServices } from './drive'
 
 test('the first start leads to the welcome, and «Inizia da zero» opens the Home', async ({ page }) => {
+  await withoutServices(page)
   // Any page leads to the welcome until the first start is done.
   await page.goto('/movimenti')
   await expect(page).toHaveURL(/\/benvenuto$/)
