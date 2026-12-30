@@ -4,7 +4,7 @@ import { encryptBytes } from './crypto'
 import { encryptionKey } from './encryption'
 
 /**
- * The backup file as it travels to Drive (docs/specs/backup-google-drive.md): the JSON of
+ * The backup file as it travels to Drive (docs/specs/released/backup-google-drive.md): the JSON of
  * Phase 2 compressed with gzip, and a checksum of the data that tells whether anything
  * changed since the last backup. No Zod here: packing does not load it.
  */

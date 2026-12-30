@@ -3,7 +3,7 @@ import type { BackupErrorCode } from './provider'
 import { readonly, ref, shallowRef } from 'vue'
 
 /**
- * State of the automatic backup on this device (docs/specs/backup-google-drive.md). It lives
+ * State of the automatic backup on this device (docs/specs/released/backup-google-drive.md). It lives
  * in localStorage, not in the database: it must not travel inside the backups, and writing
  * it must not count as a change that starts another backup. Light on purpose: main.ts loads
  * it with the first chunk.

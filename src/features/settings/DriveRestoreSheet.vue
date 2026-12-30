@@ -12,7 +12,7 @@ import BottomSheet from '@/components/BottomSheet.vue'
 import { useIntlLocale } from '@/i18n/locale'
 
 /**
- * The backups on the service connected, newest first (docs/specs/backup-google-drive.md): a tap
+ * The backups on the service connected, newest first (docs/specs/released/backup-google-drive.md): a tap
  * downloads one and hands it over for the confirmation of RestoreBackup, which first asks
  * the passphrase of an encrypted one (docs/specs/released/backup-cifrati.md).
  */

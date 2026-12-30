@@ -5,7 +5,7 @@ import { SERVICE_IDS } from './services'
 import { backupState } from './state'
 
 /**
- * Starts the automatic backup with the app (docs/specs/backup-google-drive.md): after the
+ * Starts the automatic backup with the app (docs/specs/released/backup-google-drive.md): after the
  * return from Google's consent screen it completes the connection, otherwise it starts the
  * engine only if Drive is connected. Light: the engine is loaded only when it is needed.
  */

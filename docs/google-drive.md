@@ -1,6 +1,6 @@
 # Configurare Google Drive
 
-Il backup automatico ([spec](specs/backup-google-drive.md)) ha bisogno di un client OAuth di Google e di tre segreti nel Worker. Finché mancano, `/api/google/config` risponde `{ "configured": false }` e l'app non mostra la sezione «Backup automatico»: tutto il resto funziona come prima.
+Il backup automatico ([spec](specs/released/backup-google-drive.md)) ha bisogno di un client OAuth di Google e di tre segreti nel Worker. Finché mancano, `/api/google/config` risponde `{ "configured": false }` e l'app non mostra la sezione «Backup automatico»: tutto il resto funziona come prima.
 
 Serve una sola volta, da un account Google qualsiasi (va bene quello personale). Costa zero.
 

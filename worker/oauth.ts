@@ -1,7 +1,7 @@
 import { clearCookie, randomToken, readCookie, seal, serializeCookie, sha256, toBase64Url, unseal } from './cookies'
 
 /**
- * Sign-in to a backup service for the app (docs/specs/backup-google-drive.md, "Worker";
+ * Sign-in to a backup service for the app (docs/specs/released/backup-google-drive.md, "Worker";
  * docs/specs/backup-dropbox-onedrive.md). The services give a long-lived refresh token only
  * to a client with a secret, so the Worker keeps the secret and the refresh token, sealed
  * in a cookie only it can read, and hands the app short-lived access tokens. The app talks

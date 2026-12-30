@@ -1,5 +1,5 @@
 /**
- * Encrypted cookies (docs/specs/backup-google-drive.md, "Worker"): the value is sealed with
+ * Encrypted cookies (docs/specs/released/backup-google-drive.md, "Worker"): the value is sealed with
  * AES-GCM, so only the Worker reads it, and the cookie name is authenticated with it, so a
  * value cannot be moved from one cookie to another.
  */

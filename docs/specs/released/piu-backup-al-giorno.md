@@ -1,9 +1,9 @@
 # Più backup nello stesso giorno
 
-> **Stato**: Rilasciata (versione 0.16.0, 2026-12-30); resta la prova con un Drive vero
+> **Stato**: Rilasciata (versione 0.16.0, 2026-12-30)
 > **Data**: 2026-12-30
 > **Ambito**: Il backup automatico resta uno al giorno. «Esegui backup ora» ne aggiunge ogni volta un altro, che l'automatico non tocca. Vale per Google Drive, Dropbox e OneDrive.
-> **Spec collegate**: estende [`backup-google-drive.md`](../backup-google-drive.md) (motore, conservazione, foglio) e [`backup-dropbox-onedrive.md`](../backup-dropbox-onedrive.md) (backup in una cartella); tocca [`released/eliminare-movimenti-conto.md`](./eliminare-movimenti-conto.md) (l'avviso sul backup di oggi)
+> **Spec collegate**: estende [`backup-google-drive.md`](./backup-google-drive.md) (motore, conservazione, foglio) e [`backup-dropbox-onedrive.md`](../backup-dropbox-onedrive.md) (backup in una cartella); tocca [`released/eliminare-movimenti-conto.md`](./eliminare-movimenti-conto.md) (l'avviso sul backup di oggi)
 
 ## Panoramica
 
@@ -72,7 +72,7 @@ In `src/backup/auto.ts`, `runBackup()` resta l'automatico e perde l'opzione `for
 
 - **Unit**: nomi e tipi nelle tre destinazioni; conservazione; motore (il backup a mano non cambia quello di oggi, non perde le modifiche in sospeso, resiste a un ripristino e alle modifiche successive; senza rete e con errori).
 - **E2E** (`e2e/drive.spec.ts`): due backup a mano di seguito, poi una spesa; l'automatico si aggiorna, i due restano com'erano e uno si ripristina dall'elenco.
-- **A mano**: con un Drive vero, insieme alla prova che manca alla Fase 3.
+- **A mano**: con un Drive vero, fatta (confermato il 2026-12-30).
 
 ## Fasi di rilascio
 

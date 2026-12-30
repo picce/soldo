@@ -1,5 +1,5 @@
 /**
- * Which backups to keep on Drive (docs/specs/backup-google-drive.md): the newest of each of
+ * Which backups to keep on Drive (docs/specs/released/backup-google-drive.md): the newest of each of
  * the last 14 days that have one, and the newest of each of the last 12 months. Days are
  * counted among the backups, not on the calendar: a week without changes loses nothing.
  * The backups made by hand (docs/specs/released/piu-backup-al-giorno.md) are counted apart: the

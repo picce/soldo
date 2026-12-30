@@ -3,7 +3,7 @@
 > **Stato**: Rilasciata (versione 0.15.0, 2026-12-27)
 > **Data**: 2026-12-27
 > **Ambito**: Dalla pagina di un conto si eliminano per sempre tutti i suoi movimenti, con una pagina dedicata che dice cosa si perde, propone un backup e chiede di scrivere il nome del conto. È l'unica eliminazione di Soldo senza «Annulla».
-> **Spec collegate**: estende [`released/conti-pagamenti-trasferimenti.md`](./conti-pagamenti-trasferimenti.md) (pagina del conto, saldi, trasferimenti); tocca [`released/movimenti.md`](./movimenti.md) (eliminazione), [`released/ricorrenze.md`](./ricorrenze.md), [`released/import-da-file.md`](./import-da-file.md) (doppioni), [`released/backup-manuale.md`](./backup-manuale.md) e [`backup-google-drive.md`](../backup-google-drive.md)
+> **Spec collegate**: estende [`released/conti-pagamenti-trasferimenti.md`](./conti-pagamenti-trasferimenti.md) (pagina del conto, saldi, trasferimenti); tocca [`released/movimenti.md`](./movimenti.md) (eliminazione), [`released/ricorrenze.md`](./ricorrenze.md), [`released/import-da-file.md`](./import-da-file.md) (doppioni), [`released/backup-manuale.md`](./backup-manuale.md) e [`backup-google-drive.md`](./backup-google-drive.md)
 
 ## Panoramica
 
