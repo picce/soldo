@@ -27,6 +27,8 @@ const repeat = ref('')
 const submitted = ref(false)
 const changing = ref(false)
 const busy = ref(false)
+/** Why the passphrase was not saved. */
+const failure = ref('')
 const firstField = useTemplateRef<InstanceType<typeof TextField>>('firstField')
 
 const active = computed(() => backupEncryption.value !== null)
@@ -40,7 +42,16 @@ watch(open, (isOpen) => {
   repeat.value = ''
   submitted.value = false
   changing.value = false
+  failure.value = ''
 })
+
+/** In the sheet: a toast would be drawn under it. Closed meanwhile, in a toast. */
+function fail(text: string) {
+  if (open.value)
+    failure.value = text
+  else
+    showToast({ message: text })
+}
 
 const since = computed(() => {
   const value = backupEncryption.value?.since
@@ -66,6 +77,7 @@ async function save() {
   if (busy.value)
     return
   submitted.value = true
+  failure.value = ''
   if (passphraseError.value || repeatError.value) {
     firstField.value?.focus()
     return
@@ -83,9 +95,7 @@ async function save() {
     backUpSoon()
   }
   catch {
-    showToast({
-      message: t('encryption.toast.failed'),
-    })
+    fail(t('encryption.toast.failed'))
   }
   finally {
     busy.value = false
@@ -148,6 +158,9 @@ function disable() {
     </div>
     <template #footer>
       <div class="encryption-sheet__actions">
+        <p v-if="failure" class="encryption-sheet__failure type-body" role="alert">
+          {{ failure }}
+        </p>
         <VvButton
           v-if="editing"
           :label="active ? t('encryption.save') : t('encryption.enable')"
@@ -224,6 +237,11 @@ function disable() {
   flex: 1;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.encryption-sheet__failure {
+  margin: 0;
+  color: var(--color-danger);
 }
 
 .encryption-sheet__button {

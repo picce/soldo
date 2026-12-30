@@ -119,6 +119,10 @@ test('restores the backup of another phone at the first start', async ({ page, b
   await expect(other.getByText('Il backup va sul tuo Google Drive')).toBeVisible()
   await other.getByRole('button', { name: 'Ripristina da Google Drive' }).click()
   const list = other.getByRole('dialog', { name: 'Backup su Google Drive' })
+  // A failed download is told in the sheet, that stays open: a toast would be under it.
+  await other.route(/alt=media/, route => route.fulfill({ status: 500 }), { times: 1 })
+  await list.getByRole('button', { name: /1 movimento/ }).click()
+  await expect(list.getByRole('alert')).toHaveText('Non è stato possibile scaricare il backup. Riprova.')
   await list.getByRole('button', { name: /1 movimento/ }).click()
   const confirm = other.getByRole('dialog', { name: 'Ripristinare questo backup?' })
   await expect(confirm).toContainText(/Movimenti\s*1/)

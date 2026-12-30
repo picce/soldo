@@ -29,6 +29,16 @@ const service = computed(() => t(`services.${backupState.value.service}`))
 const backups = shallowRef<RemoteBackup[]>([])
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const downloading = ref<string>()
+/** Why the backup just chosen cannot be restored. */
+const failure = ref('')
+
+/** In the sheet: a toast would be drawn under it. Closed meanwhile, in a toast. */
+function fail(text: string) {
+  if (open.value)
+    failure.value = text
+  else
+    showToast({ message: text })
+}
 
 /** A failure that needs the user: the permission expired. Others are retried with «Riprova». */
 function noteFailure(error: unknown) {
@@ -49,22 +59,23 @@ async function load() {
 }
 
 watch(open, (isOpen) => {
-  if (isOpen)
-    void load()
+  if (!isOpen)
+    return
+  failure.value = ''
+  void load()
 }, { immediate: true })
 
 async function choose(backup: RemoteBackup) {
   if (downloading.value)
     return
   downloading.value = backup.id
+  failure.value = ''
   try {
     const bytes = await backupProvider().download(backup.id)
     const { readBackupBytes } = await import('@/backup/import')
     const reading = await readBackupBytes(bytes, backup.name, backup.checksum)
     if (!reading.ok && reading.error !== 'locked') {
-      showToast({
-        message: t(`backup.errors.${reading.error}`),
-      })
+      fail(t(`backup.errors.${reading.error}`))
       return
     }
     open.value = false
@@ -72,9 +83,7 @@ async function choose(backup: RemoteBackup) {
   }
   catch (error) {
     noteFailure(error)
-    showToast({
-      message: t('drive.restore.downloadError'),
-    })
+    fail(t('drive.restore.downloadError'))
   }
   finally {
     downloading.value = undefined
@@ -132,6 +141,12 @@ function when(timestamp: string) {
         </button>
       </li>
     </ul>
+    <!-- Under the list, that scrolls: in view whichever row was tapped. -->
+    <template v-if="failure" #footer>
+      <p class="drive-restore__failure type-body" role="alert">
+        {{ failure }}
+      </p>
+    </template>
   </BottomSheet>
 </template>
 
@@ -151,6 +166,13 @@ function when(timestamp: string) {
 
 .drive-restore__retry {
   min-height: 2.75rem;
+}
+
+.drive-restore__failure {
+  flex: 1;
+  margin: 0;
+  padding-top: 0.75rem;
+  color: var(--color-danger);
 }
 
 /* Rows in a card, separated by a line (docs/design/README.md, "Elenchi in una scheda"). */
