@@ -305,7 +305,7 @@ function writeMockups({ screens, narrowIds, title, extraCss = '' }) {
   console.log('ok', Object.keys(screens).length)
 }
 
-module.exports = { icon, cat, status, back, selector, handle, caret, check, nav, label, button, seg, chip, field, sheet, keypad, row, amount, writeMockups }
+module.exports = { fonts, icon, cat, status, back, selector, handle, caret, check, nav, label, button, seg, chip, field, sheet, keypad, row, amount, writeMockups }
 
 // Same layout at 360 px: the header and the three-segment control must still fit.
 if (require.main === module)
