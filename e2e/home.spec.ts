@@ -35,7 +35,7 @@ test('sums the month and splits the expenses per category', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Torna a oggi' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Periodo precedente' }).click()
   await page.getByRole('button', { name: 'Periodo precedente' }).click()
-  await expect(page.getByText(/Nessun movimento a \S+\./)).toBeVisible()
+  await expect(page.getByText(/Nessun movimento a \S+( \d{4})?\./)).toBeVisible()
   await expect(summary).toContainText(/Saldo\s*0,00\s€/)
 
   // «Oggi» comes back to the current month in one tap, then hides.
