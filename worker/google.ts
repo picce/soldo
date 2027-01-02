@@ -2,7 +2,7 @@ import type { OAuthService } from './oauth'
 import { handleOAuth, postForm } from './oauth'
 
 /**
- * Google Drive sign-in for the backup (docs/specs/backup-google-drive.md, "Worker"): the
+ * Google Drive sign-in for the backup (docs/specs/released/backup-google-drive.md, "Worker"): the
  * flow of oauth.ts with Google's endpoints and the `drive.file` scope.
  */
 

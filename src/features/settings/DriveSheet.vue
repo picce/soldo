@@ -11,7 +11,7 @@ import BottomSheet from '@/components/BottomSheet.vue'
 import { useDriveStatus } from './useDriveStatus'
 
 /**
- * The service of the automatic backup in the Settings (docs/specs/backup-google-drive.md,
+ * The service of the automatic backup in the Settings (docs/specs/released/backup-google-drive.md,
  * "Interfaccia"; Dropbox and OneDrive the same): the account and the state of the backup,
  * then what can be done. What needs the user (the choice after connecting, an expired
  * permission) replaces the usual actions.

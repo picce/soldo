@@ -16,7 +16,7 @@ import { serviceAuths } from './services'
 import { backupPending, backupRunning, backupState, patchBackupState, resetBackupState } from './state'
 
 /**
- * The automatic backup (docs/specs/backup-google-drive.md, "Motore"): after the changes,
+ * The automatic backup (docs/specs/released/backup-google-drive.md, "Motore"): after the changes,
  * at start, when the app goes to the background and when the network comes back, a
  * snapshot of the database goes to Drive, unless it is the same as the last one.
  */

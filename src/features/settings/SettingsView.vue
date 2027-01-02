@@ -136,7 +136,7 @@ async function runExport(run: () => Promise<'done' | 'cancelled'>, done: string)
   }
 }
 
-// Automatic backup (docs/specs/backup-google-drive.md, docs/specs/backup-dropbox-onedrive.md):
+// Automatic backup (docs/specs/released/backup-google-drive.md, docs/specs/backup-dropbox-onedrive.md):
 // a row for each service the Worker can sign in to; once one is connected, only that one.
 const availableServices = useAvailableServices()
 const { state: drive, detail: driveDetail, alert: driveAlert, online } = useDriveStatus()

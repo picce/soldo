@@ -1,9 +1,9 @@
 # Versioni nell'avviso di aggiornamento
 
-> **Stato**: Parziale (implementata e provata in locale il 2026-12-30; resta il rilascio)
+> **Stato**: Rilasciata (versione 0.17.0, 2026-12-30)
 > **Data**: 2026-12-30
 > **Ambito**: L'avviso «Nuova versione disponibile» dice da quale versione a quale si passa.
-> **Spec collegate**: [Versione dell'app nelle Impostazioni](released/versione-app.md) (da lì viene il numero della versione in uso)
+> **Spec collegate**: [Versione dell'app nelle Impostazioni](./versione-app.md) (da lì viene il numero della versione in uso)
 
 ## Panoramica
 

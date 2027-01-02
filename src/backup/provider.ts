@@ -1,5 +1,5 @@
 /**
- * A place where the automatic backup goes (docs/specs/backup-google-drive.md): Google Drive
+ * A place where the automatic backup goes (docs/specs/released/backup-google-drive.md): Google Drive
  * today, Dropbox and OneDrive in Phase 5. The backup to a file of Phase 2 is not one: it
  * needs the user's tap to share or download, so the engine cannot write it by itself.
  */

@@ -7,7 +7,7 @@ import { useIntlLocale } from '@/i18n/locale'
 
 /**
  * One line on the automatic backup, for the Settings row and the sheet of the service
- * (docs/specs/backup-google-drive.md, "Interfaccia"): what needs the user comes first,
+ * (docs/specs/released/backup-google-drive.md, "Interfaccia"): what needs the user comes first,
  * then what is happening, then when the last backup went.
  */
 export function useDriveStatus() {

@@ -4,7 +4,7 @@ import { BACKUP_FORMAT } from '../version'
 import { accessToken } from './auth'
 
 /**
- * Backups on Google Drive (docs/specs/backup-google-drive.md), with the Drive API v3 called
+ * Backups on Google Drive (docs/specs/released/backup-google-drive.md), with the Drive API v3 called
  * from the browser. The scope `drive.file` shows Soldo only the files it created, so the
  * folder and the backups are found by their `appProperties`, wherever the user moves them.
  */

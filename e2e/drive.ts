@@ -58,7 +58,18 @@ async function agreeAtOnce(page: Page, service: string) {
   })
 }
 
+/**
+ * No backup service, whatever the site under test has: production has Google Drive. The
+ * fakes below start from here, and turn on only their own.
+ */
+export async function withoutServices(page: Page) {
+  await page.route(/\/api\/(?:google|dropbox|onedrive)\/config$/, route => route.fulfill({
+    json: { configured: false },
+  }))
+}
+
 export async function fakeGoogle(page: Page, drive: FakeDrive = createFakeDrive()): Promise<FakeDrive> {
+  await withoutServices(page)
   const answer = answerWith(drive.handle)
   await page.route('**/api/google/**', answer)
   await page.route('https://www.googleapis.com/**', answer)
@@ -71,6 +82,7 @@ export async function fakeGoogle(page: Page, drive: FakeDrive = createFakeDrive(
  * Pass the same `cloud` to two pages to play two devices on one account.
  */
 export async function fakeDropbox(page: Page, cloud: FakeCloud = createFakeCloud('dropbox')): Promise<FakeCloud> {
+  await withoutServices(page)
   const answer = answerWith(cloud.handle)
   await page.route('**/api/dropbox/**', answer)
   await page.route('https://api.dropboxapi.com/**', answer)

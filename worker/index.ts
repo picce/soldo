@@ -13,7 +13,7 @@ type Secrets = GoogleSecrets & DropboxSecrets & OneDriveSecrets
  * It only serves /api/* (see `run_worker_first` in wrangler.jsonc); everything else is the
  * PWA's static assets. The Worker is stateless and never receives expense data: it only
  * signs in to the backup services (Google Drive, Dropbox, OneDrive) and hands out access
- * tokens (docs/specs/backup-google-drive.md, docs/specs/backup-dropbox-onedrive.md).
+ * tokens (docs/specs/released/backup-google-drive.md, docs/specs/backup-dropbox-onedrive.md).
  * A statement shared from another app is taken by the service worker, never sent here.
  */
 export default {

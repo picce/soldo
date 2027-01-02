@@ -8,10 +8,10 @@
 | 1 — Studio grafico | Completata e pubblicata (2026-11-05): direzione **C · Taccuino** ([docs/design](design/README.md)), tema nell'app, icona A · Quaderno e lingua inglese (spec in [docs/specs/released](specs/released/)) |
 | 2 — Nucleo local-first | Completata e pubblicata con la versione 0.2.0 (2026-11-05): aggiunta rapida, Home, Movimenti, categorie, backup manuale e CSV, onboarding (spec in [docs/specs/released](specs/released/)) |
 | Prima della Fase 3 | Pubblicata con la versione 0.3.0 (2026-11-05): [sensazione da app nativa](specs/released/sensazione-nativa.md), cioè risposta al tocco, transizioni tra le pagine, gesti, liste e cifre animate |
-| 3 — Backup su Google Drive | Pubblicata con la versione 0.4.0 (2026-11-05), da attivare: serve la configurazione di Google ([docs/google-drive.md](google-drive.md)), poi la prova con un Drive vero chiude la [spec](specs/backup-google-drive.md) |
+| 3 — Backup su Google Drive | Completata: [backup automatico su Google Drive](specs/released/backup-google-drive.md), pubblicato con la versione 0.4.0 (2026-11-05). Google è configurato ([docs/google-drive.md](google-drive.md)) e il backup è provato con un Drive vero (confermato il 2026-12-30) |
 | 4 — Conti, trasferimenti, budget, ricorrenze | Completata e pubblicata: [conti, pagamenti e trasferimenti](specs/released/conti-pagamenti-trasferimenti.md) con la versione 0.5.0 (2026-11-06), [budget](specs/released/budget-mensili.md) e [ricorrenze](specs/released/ricorrenze.md) con la versione 0.6.0 (2026-11-07). `design/soldo.figcraft` da allineare ai mockup in `docs/design/mockup-fase-4/` |
 | 5 — Statistiche, altri provider, rifiniture | Pubblicata: [statistiche](specs/released/statistiche.md) con la versione 0.8.0 (2026-11-07); [backup cifrati](specs/released/backup-cifrati.md), [blocco con PIN](specs/released/blocco-pin.md), [Dropbox e OneDrive](specs/backup-dropbox-onedrive.md) e [rifiniture](specs/rifiniture-fase-5.md) con la versione 0.9.0 (2026-11-09). Dropbox e OneDrive sono da attivare ([docs/dropbox-onedrive.md](dropbox-onedrive.md)); la passata con `de-slopify` resta da fare |
-| Dopo la Fase 5 | Pubblicata con la versione 0.10.0 (2026-11-11): [aggiunta in meno tocchi](specs/released/aggiunta-meno-tocchi.md), cioè «Uscita» da ogni scheda, apertura sul tastierino e nota nella schermata. Con la versione 0.15.0 (2026-12-27): [eliminare tutti i movimenti di un conto](specs/released/eliminare-movimenti-conto.md). Con la versione 0.16.0 (2026-12-30): [indice dei mesi in Movimenti](specs/released/indice-mesi.md), [scorrimento laterale in Statistiche](specs/released/scorrimento-statistiche.md) e [più backup nello stesso giorno](specs/released/piu-backup-al-giorno.md) |
+| Dopo la Fase 5 | Pubblicata con la versione 0.10.0 (2026-11-11): [aggiunta in meno tocchi](specs/released/aggiunta-meno-tocchi.md), cioè «Uscita» da ogni scheda, apertura sul tastierino e nota nella schermata. Con la versione 0.15.0 (2026-12-27): [eliminare tutti i movimenti di un conto](specs/released/eliminare-movimenti-conto.md). Con la versione 0.16.0 (2026-12-30): [indice dei mesi in Movimenti](specs/released/indice-mesi.md), [scorrimento laterale in Statistiche](specs/released/scorrimento-statistiche.md) e [più backup nello stesso giorno](specs/released/piu-backup-al-giorno.md). Con la versione 0.17.0 (2026-12-30): [versioni nell'avviso di aggiornamento](specs/released/versioni-nell-aggiornamento.md) |
 | 6 — Movimenti dai conti correnti | In corso: [import da file](specs/released/import-da-file.md) pubblicato con la versione 0.11.0 (2026-11-12), da provare con l'estratto conto vero di una banca; [import da Monefy](specs/released/import-da-monefy.md) pubblicato con la versione 0.13.0 (2026-12-23); [categorie nell'import](specs/released/categorie-nell-import.md) pubblicate con la versione 0.14.0 (2026-12-27); lo studio sull'Open Banking (6b) resta da fare |
 | 7 | Da iniziare |
 
@@ -21,10 +21,8 @@ Dal 2026-11-05 ogni lavoro parte da una spec in [docs/specs](specs/). Le spec co
 
 | Spec | Ondata | Effort | Dipendenze | Stato |
 |---|---|---|---|---|
-| [Backup automatico su Google Drive](specs/backup-google-drive.md) | Fase 3 | da definire | Nessuna | Parziale |
 | [Backup su Dropbox e OneDrive](specs/backup-dropbox-onedrive.md) | Fase 5 | da definire | Backup automatico su Google Drive | Parziale |
 | [Rifiniture della Fase 5](specs/rifiniture-fase-5.md) | Fase 5 | da definire | Nessuna | Parziale |
-| [Versioni nell'avviso di aggiornamento](specs/versioni-nell-aggiornamento.md) | Dopo la Fase 5 | da definire | Nessuna | Parziale |
 
 ## Contesto
 

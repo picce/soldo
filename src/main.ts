@@ -32,7 +32,7 @@ document.addEventListener('touchstart', () => {}, { passive: true })
 startLock()
 
 // Before the router reads the address: it may carry the return from Google's sign-in
-// (docs/specs/backup-google-drive.md).
+// (docs/specs/released/backup-google-drive.md).
 startBackup()
 
 // Until the first start is done, every page leads to the welcome (docs/specs/released/onboarding.md).
